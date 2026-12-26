@@ -186,7 +186,7 @@ export function ActivityFeedList({
   showPersonalSummary?: boolean;
 }): React.JSX.Element {
   const router = useRouter();
-  const { palette: theme, gutterBg, hairline, chipBg } = useMobileTheme();
+  const { mode, palette: theme, gutterBg, hairline, chipBg } = useMobileTheme();
   const [activeFilter, setActiveFilter] = useState<PersonalFilter>(initialFilter);
   const [kudosGiven, setKudosGiven] = useState<Record<string, boolean>>({});
 
@@ -291,6 +291,7 @@ export function ActivityFeedList({
     <View style={[styles.container, { backgroundColor: gutterBg }]}>
       <FlashList
         data={filteredData}
+        extraData={{ mode, kudosGiven }}
         estimatedItemSize={365}
         showsVerticalScrollIndicator={false}
         keyExtractor={(item) => item.id}
