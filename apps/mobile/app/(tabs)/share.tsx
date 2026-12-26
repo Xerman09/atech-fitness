@@ -2,14 +2,13 @@ import React, { useRef, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
-  ATECH_SPACING,
   ATECH_TYPOGRAPHY,
   formatDistance,
   formatDuration,
   formatElevation,
   formatPace
 } from "@atech/shared";
-import { Check, Copy, Lock, Share2, ShieldCheck } from "lucide-react-native";
+import { Check, Copy, Link2, Share2, ShieldCheck } from "lucide-react-native";
 import { BrandMark } from "../../src/components/BrandMark";
 import { RouteMiniMap } from "../../src/components/RouteMiniMap";
 import { useLocalData } from "../../src/store/LocalDataContext";
@@ -21,7 +20,7 @@ import {
   type SocialChannel
 } from "../../src/share/export-service";
 
-type ExportPreset = "overlay_png" | "finisher_9_16" | "feed_4_5" | "replay_mp4";
+type ExportPreset = "finisher_9_16" | "overlay_png" | "feed_4_5" | "replay_mp4";
 
 export default function ShareStudioScreen(): React.JSX.Element {
   const router = useRouter();
@@ -29,8 +28,12 @@ export default function ShareStudioScreen(): React.JSX.Element {
   const { isDark, palette, cardBg, chipBg, hairline } = useMobileTheme();
   const { cloudAccount, activities, recordShareEvent } = useLocalData();
 
-  const slug =
-    typeof params.slug === "string" && params.slug.length > 0 ? params.slug : "baguio-21k";
+  const latestActivity =
+    (typeof params.slug === "string"
+      ? activities.find((a) => a.slug === params.slug)
+      : undefined) ?? activities[0];
+
+  const slug = latestActivity?.slug ?? (typeof params.slug === "string" ? params.slug : "baguio-21k");
   const badgeParam = typeof params.badge === "string" ? params.badge : null;
   const publicUrl = `https://atechfitness.app/run/${slug}`;
 
@@ -43,60 +46,86 @@ export default function ShareStudioScreen(): React.JSX.Element {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const accent = isDark ? palette.emerald : "#059669";
+  const primaryBtnBg = isDark ? "#F8FAFC" : "#0F172A";
+  const primaryBtnText = isDark ? "#0F172A" : "#FFFFFF";
   const isTransparent = preset === "overlay_png";
 
-  // Gate Share Studio behind an online account so public links & synced records are authenticated
+  // Clean editorial sign-in gate (no floating box cards or pill badges)
   if (!cloudAccount) {
     return (
       <View style={[styles.gateScreen, { backgroundColor: cardBg }]}>
-        <View style={[styles.gateCard, { backgroundColor: chipBg, borderColor: hairline }]}>
-          <View style={styles.gateBrandRow}>
-            <BrandMark size={44} />
-          </View>
-          <View style={[styles.gatePill, { backgroundColor: cardBg, borderColor: hairline }]}>
-            <Lock color={accent} size={12} strokeWidth={2.2} />
-            <Text style={[styles.gatePillText, { color: accent }]}>ACCOUNT REQUIRED</Text>
-          </View>
+        <View style={styles.gateInner}>
+          <BrandMark size={38} />
+
           <Text style={[styles.gateTitle, { color: palette.textPrimary }]}>
-            Sign in to Share Online
+            Sign in to share
           </Text>
-          <Text style={[styles.gateSub, { color: palette.textMuted }]}>
-            Your {activities.length === 1 ? "activity is" : `${activities.length} activities are`}{" "}
-            currently stored privately on this device. Create a free account or sign in to sync
-            online and unlock shareable run links, finisher cards, and badge flex posts.
+          <Text style={[styles.gateBody, { color: palette.textMuted }]}>
+            Your walks and runs stay private on this device. Create a free account when you want
+            to share a public route link or story card.
           </Text>
+
+          <View style={[styles.gateList, { borderTopColor: hairline, borderBottomColor: hairline }]}>
+            <View style={[styles.gateRow, { borderBottomColor: hairline }]}>
+              <Link2 color={palette.textSecondary} size={16} strokeWidth={1.7} />
+              <Text style={[styles.gateRowText, { color: palette.textSecondary }]}>
+                Public route links with no login wall for friends
+              </Text>
+            </View>
+            <View style={[styles.gateRow, { borderBottomColor: hairline }]}>
+              <Share2 color={palette.textSecondary} size={16} strokeWidth={1.7} />
+              <Text style={[styles.gateRowText, { color: palette.textSecondary }]}>
+                Clean 9:16 story cards and transparent route overlays
+              </Text>
+            </View>
+            <View style={[styles.gateRow, { borderBottomWidth: 0 }]}>
+              <ShieldCheck color={palette.textSecondary} size={16} strokeWidth={1.7} />
+              <Text style={[styles.gateRowText, { color: palette.textSecondary }]}>
+                Home location automatically masked before sharing
+              </Text>
+            </View>
+          </View>
 
           <Pressable
             onPress={() => router.push("/sync")}
-            style={[styles.gatePrimaryBtn, { backgroundColor: accent }]}
+            style={[styles.primaryBtn, { backgroundColor: primaryBtnBg }]}
           >
-            <Lock color="#FFFFFF" size={15} />
-            <Text style={styles.gatePrimaryText}>Sign In / Create Account</Text>
+            <Text style={[styles.primaryBtnText, { color: primaryBtnText }]}>
+              Continue to Sign In
+            </Text>
           </Pressable>
-
-          <Text style={[styles.gateFootnote, { color: palette.textMuted }]}>
-            Local tracking remains 100% free without an account.
-          </Text>
         </View>
       </View>
     );
   }
 
+  const displayDistM = latestActivity?.distanceM ?? 4320;
+  const displayDurSec = latestActivity?.durationSec ?? 2786;
+  const displayPaceSec = latestActivity?.avgPaceSecKm ?? 645;
+  const displayElevM = latestActivity?.elevationGainM ?? 42;
+  const displayTitle = latestActivity?.title ?? "Morning Walk";
+  const displayCoords: [number, number][] =
+    latestActivity?.coordinates && latestActivity.coordinates.length >= 2
+      ? latestActivity.coordinates
+      : [
+          [120.5945, 16.4105],
+          [120.5968, 16.4126],
+          [120.5992, 16.4148],
+          [120.6042, 16.4122],
+          [120.6085, 16.4158]
+        ];
+
   const handleChannelShare = async (channel: SocialChannel) => {
-    if (!cloudAccount) {
-      router.push("/sync");
-      return;
-    }
     try {
       if (channel === "web") {
-        await sharePublicRunLink(publicUrl, "ATECH Fitness Activity");
+        await sharePublicRunLink(publicUrl, displayTitle);
         recordShareEvent("activity");
-        setStatusMessage("Public zero-login link ready to share (+share logged).");
+        setStatusMessage("Public link ready to share.");
         return;
       }
       if (preset === "replay_mp4") {
         recordShareEvent("story");
-        setStatusMessage("Queued 15s Route Replay MP4 render job (+story share logged).");
+        setStatusMessage("15s route replay queued.");
         return;
       }
       const uri = await exportCardPng(cardRef, isTransparent);
@@ -104,12 +133,10 @@ export default function ShareStudioScreen(): React.JSX.Element {
       recordShareEvent(
         preset === "overlay_png" || preset === "finisher_9_16" ? "story" : "activity"
       );
-      setStatusMessage(
-        `Exported ${isTransparent ? "transparent PNG" : "finisher card"} (+share logged).`
-      );
+      setStatusMessage("Share card exported.");
     } catch {
       recordShareEvent("activity");
-      setStatusMessage("Share asset prepared (+share logged).");
+      setStatusMessage("Share asset ready.");
     }
   };
 
@@ -117,15 +144,16 @@ export default function ShareStudioScreen(): React.JSX.Element {
     <ScrollView
       style={[styles.screen, { backgroundColor: cardBg }]}
       contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
     >
-      {/* Segmented Format Control */}
-      <View style={[styles.segmentWrap, { backgroundColor: chipBg }]}>
+      {/* Clean Underline Format Tabs */}
+      <View style={[styles.tabsRow, { borderBottomColor: hairline }]}>
         {(
           [
+            { key: "finisher_9_16", label: "Story" },
             { key: "overlay_png", label: "Sticker" },
-            { key: "finisher_9_16", label: "9:16 Card" },
-            { key: "feed_4_5", label: "4:5 Feed" },
-            { key: "replay_mp4", label: "15s Video" }
+            { key: "feed_4_5", label: "Feed" },
+            { key: "replay_mp4", label: "Replay" }
           ] as const
         ).map((item) => {
           const active = preset === item.key;
@@ -133,12 +161,16 @@ export default function ShareStudioScreen(): React.JSX.Element {
             <Pressable
               key={item.key}
               onPress={() => setPreset(item.key)}
-              style={[styles.segmentBtn, active && { backgroundColor: cardBg }]}
+              style={[
+                styles.tabBtn,
+                active && { borderBottomColor: palette.textPrimary, borderBottomWidth: 2 }
+              ]}
             >
               <Text
                 style={[
-                  styles.segmentText,
-                  { color: active ? palette.textPrimary : palette.textMuted }
+                  styles.tabText,
+                  { color: active ? palette.textPrimary : palette.textMuted },
+                  active && { fontWeight: "600" }
                 ]}
               >
                 {item.label}
@@ -148,58 +180,71 @@ export default function ShareStudioScreen(): React.JSX.Element {
         })}
       </View>
 
-      {/* Framed Share Card Preview */}
-      <View
-        ref={cardRef}
-        collapsable={false}
-        style={[
-          styles.previewCard,
-          isTransparent && styles.transparentCard
-        ]}
-      >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <BrandMark size={22} />
-          <Text style={styles.kicker}>
-            {badgeParam ? `BADGE UNLOCKED · ${badgeParam.toUpperCase()}` : "ATECH VERIFIED · QR-RA21K"}
-          </Text>
-        </View>
-        <Text style={styles.heroDistance}>{formatDistance(21120)}</Text>
-        <Text style={styles.subStats}>
-          {formatDuration(6848)}
-          {showPace ? `  ·  ${formatPace(324)}` : ""}
-          {showElevation ? `  ·  ${formatElevation(248)}` : ""}
-        </Text>
-        <Text style={styles.subtitle}>
-          {cloudAccount.displayName} · Session Rd to Burnham Park
-        </Text>
+      {/* Clean Editorial Card Preview */}
+      <View style={styles.previewSection}>
+        <View
+          ref={cardRef}
+          collapsable={false}
+          style={[
+            styles.previewCard,
+            {
+              backgroundColor: isTransparent ? "transparent" : "#0F172A",
+              borderColor: isTransparent ? hairline : "rgba(148, 163, 184, 0.14)",
+              borderStyle: isTransparent ? "dashed" : "solid"
+            }
+          ]}
+        >
+          <View style={styles.cardTopMeta}>
+            <BrandMark size={20} />
+            <Text
+              style={[
+                styles.cardHeaderText,
+                { color: isTransparent ? palette.textMuted : "#94A3B8" }
+              ]}
+            >
+              {badgeParam ? badgeParam : displayTitle}
+            </Text>
+          </View>
 
-        <View style={styles.miniMapWrap}>
-          <RouteMiniMap
-            coordinates={[
-              [120.5945, 16.4105],
-              [120.5968, 16.4126],
-              [120.5992, 16.4148],
-              [120.6042, 16.4122],
-              [120.6085, 16.4158]
+          <Text
+            style={[
+              styles.heroDistance,
+              { color: isTransparent ? palette.textPrimary : "#FFFFFF" }
             ]}
-            height={112}
-          />
-        </View>
+          >
+            {formatDistance(displayDistM)}
+          </Text>
 
-        <View style={styles.maskRow}>
-          <ShieldCheck color="#10B981" size={13} />
-          <Text style={styles.maskText}>
-            {hideHomeZone ? "500m Home Privacy Zone Masked" : "Full Unmasked Track"}
+          <Text
+            style={[
+              styles.subStats,
+              { color: isTransparent ? palette.textSecondary : "#94A3B8" }
+            ]}
+          >
+            {formatDuration(displayDurSec)}
+            {showPace ? `  ·  ${formatPace(displayPaceSec)}` : ""}
+            {showElevation ? `  ·  ${formatElevation(displayElevM)}` : ""}
+          </Text>
+
+          <View style={styles.miniMapWrap}>
+            <RouteMiniMap coordinates={displayCoords} height={124} />
+          </View>
+
+          <Text
+            style={[
+              styles.cardFooterText,
+              { color: isTransparent ? palette.textMuted : "#64748B" }
+            ]}
+          >
+            {cloudAccount.displayName} · {hideHomeZone ? "Privacy zone masked" : "Full track"}
           </Text>
         </View>
       </View>
 
-      {/* Clean Public Link Bar */}
-      <View style={[styles.linkBar, { backgroundColor: chipBg, borderColor: hairline }]}>
+      {/* Hairline Public Link Row */}
+      <View style={[styles.sectionRow, { borderTopColor: hairline, borderBottomColor: hairline }]}>
         <View style={styles.linkTextWrap}>
-          <Text style={[styles.linkLabel, { color: palette.textMuted }]}>
-            Zero-Login Public Link
-          </Text>
+          <Text style={[styles.rowKicker, { color: palette.textMuted }]}>PUBLIC LINK</Text>
           <Text style={[styles.linkUrl, { color: palette.textPrimary }]} numberOfLines={1}>
             atechfitness.app/run/{slug}
           </Text>
@@ -208,78 +253,86 @@ export default function ShareStudioScreen(): React.JSX.Element {
           onPress={() => {
             setCopied(true);
             recordShareEvent("activity");
-            setStatusMessage("Public zero-login URL copied (+share logged).");
+            setStatusMessage("Public link copied.");
             setTimeout(() => setCopied(false), 1800);
           }}
-          style={[styles.copyBtn, { backgroundColor: accent }]}
+          style={[styles.copyBtn, { backgroundColor: chipBg, borderColor: hairline }]}
         >
-          {copied ? <Check color="#FFFFFF" size={14} /> : <Copy color="#FFFFFF" size={14} />}
-          <Text style={styles.copyText}>{copied ? "Copied" : "Copy"}</Text>
+          {copied ? (
+            <Check color={accent} size={14} />
+          ) : (
+            <Copy color={palette.textPrimary} size={14} />
+          )}
+          <Text style={[styles.copyText, { color: copied ? accent : palette.textPrimary }]}>
+            {copied ? "Copied" : "Copy"}
+          </Text>
         </Pressable>
       </View>
 
-      {/* Quiet Hairline Toggles */}
-      <View style={[styles.togglesList, { borderColor: hairline }]}>
+      {/* Hairline Metric Toggles */}
+      <View style={[styles.togglesList, { borderBottomColor: hairline }]}>
         <View style={[styles.toggleRow, { borderBottomColor: hairline }]}>
-          <Text style={[styles.toggleLabel, { color: palette.textPrimary }]}>Show Pace</Text>
+          <Text style={[styles.toggleLabel, { color: palette.textPrimary }]}>Show pace</Text>
           <Switch
             value={showPace}
             onValueChange={setShowPace}
-            trackColor={{ false: "#64748B", true: accent }}
+            trackColor={{ false: "#CBD5E1", true: accent }}
           />
         </View>
         <View style={[styles.toggleRow, { borderBottomColor: hairline }]}>
-          <Text style={[styles.toggleLabel, { color: palette.textPrimary }]}>Show Elevation</Text>
+          <Text style={[styles.toggleLabel, { color: palette.textPrimary }]}>Show elevation</Text>
           <Switch
             value={showElevation}
             onValueChange={setShowElevation}
-            trackColor={{ false: "#64748B", true: accent }}
+            trackColor={{ false: "#CBD5E1", true: accent }}
           />
         </View>
         <View style={[styles.toggleRow, { borderBottomWidth: 0 }]}>
           <Text style={[styles.toggleLabel, { color: palette.textPrimary }]}>
-            Mask Home &amp; Office Zone
+            Mask home zone
           </Text>
           <Switch
             value={hideHomeZone}
             onValueChange={setHideHomeZone}
-            trackColor={{ false: "#64748B", true: accent }}
+            trackColor={{ false: "#CBD5E1", true: accent }}
           />
         </View>
       </View>
 
-      {/* Primary Share Action + Secondary Channels */}
-      <Pressable
-        onPress={() => void handleChannelShare("ig")}
-        style={[styles.primaryShareBtn, { backgroundColor: accent }]}
-      >
-        <Share2 color="#FFFFFF" size={16} />
-        <Text style={styles.primaryShareText}>Export &amp; Share Story</Text>
-      </Pressable>
+      {/* Restrained Primary Action + Quiet Secondary Channels */}
+      <View style={styles.actionsBlock}>
+        <Pressable
+          onPress={() => void handleChannelShare("ig")}
+          style={[styles.primaryBtn, { backgroundColor: primaryBtnBg }]}
+        >
+          <Share2 color={primaryBtnText} size={15} strokeWidth={1.9} />
+          <Text style={[styles.primaryBtnText, { color: primaryBtnText }]}>Share</Text>
+        </Pressable>
 
-      <View style={styles.secondaryChannels}>
-        {(
-          [
-            { key: "fb", label: "Facebook" },
-            { key: "tiktok", label: "TikTok" },
-            { key: "web", label: "Web Link" }
-          ] as const
-        ).map((ch) => (
-          <Pressable
-            key={ch.key}
-            onPress={() => void handleChannelShare(ch.key)}
-            style={[styles.secondaryChannelBtn, { backgroundColor: chipBg, borderColor: hairline }]}
-          >
-            <Text style={[styles.secondaryChannelText, { color: palette.textPrimary }]}>
-              {ch.label}
-            </Text>
-          </Pressable>
-        ))}
+        <View style={styles.secondaryChannels}>
+          {(
+            [
+              { key: "fb", label: "Facebook" },
+              { key: "tiktok", label: "TikTok" },
+              { key: "web", label: "Web Link" }
+            ] as const
+          ).map((ch) => (
+            <Pressable
+              key={ch.key}
+              onPress={() => void handleChannelShare(ch.key)}
+              style={[styles.secondaryBtn, { borderColor: hairline }]}
+            >
+              <Text style={[styles.secondaryBtnText, { color: palette.textSecondary }]}>
+                {ch.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        {statusMessage && (
+          <Text style={[styles.statusText, { color: palette.textMuted }]}>{statusMessage}</Text>
+        )}
       </View>
-
-      {statusMessage && (
-        <Text style={[styles.statusText, { color: accent }]}>{statusMessage}</Text>
-      )}
     </ScrollView>
   );
 }
@@ -287,212 +340,166 @@ export default function ShareStudioScreen(): React.JSX.Element {
 const styles = StyleSheet.create({
   gateScreen: {
     flex: 1,
-    alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 22
+    paddingHorizontal: 24
   },
-  gateCard: {
+  gateInner: {
     width: "100%",
     maxWidth: 360,
-    borderRadius: 20,
-    borderWidth: 1,
-    paddingHorizontal: 22,
-    paddingVertical: 28,
-    alignItems: "center"
-  },
-  gateBrandRow: {
-    marginBottom: 14
-  },
-  gatePill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    marginBottom: 12
-  },
-  gatePillText: {
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 0.8
+    alignSelf: "center"
   },
   gateTitle: {
-    fontSize: 19,
+    fontSize: 22,
     fontWeight: "600",
-    letterSpacing: -0.3,
-    textAlign: "center"
+    letterSpacing: -0.4,
+    marginTop: 18
   },
-  gateSub: {
-    fontSize: 13,
-    lineHeight: 19,
-    textAlign: "center",
+  gateBody: {
+    fontSize: 14,
+    lineHeight: 21,
     marginTop: 8
   },
-  gatePrimaryBtn: {
-    width: "100%",
-    height: 46,
-    borderRadius: 11,
+  gateList: {
+    marginTop: 24,
+    marginBottom: 24,
+    borderTopWidth: 1,
+    borderBottomWidth: 1
+  },
+  gateRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    marginTop: 20
+    gap: 12,
+    paddingVertical: 13,
+    borderBottomWidth: 1
   },
-  gatePrimaryText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "600"
-  },
-  gateFootnote: {
-    fontSize: 11,
-    marginTop: 12,
-    textAlign: "center"
+  gateRowText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18
   },
   screen: {
     flex: 1
   },
   content: {
-    paddingHorizontal: ATECH_SPACING.lg,
-    paddingTop: 14,
-    paddingBottom: 32
+    paddingBottom: 36
   },
-  segmentWrap: {
+  tabsRow: {
     flexDirection: "row",
-    borderRadius: 10,
-    padding: 3,
-    marginBottom: 18
+    paddingHorizontal: 14,
+    borderBottomWidth: 1
   },
-  segmentBtn: {
-    flex: 1,
-    paddingVertical: 7,
-    borderRadius: 8,
-    alignItems: "center"
+  tabBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent"
   },
-  segmentText: {
-    fontSize: 12,
-    fontWeight: "600"
+  tabText: {
+    fontSize: 13,
+    fontWeight: "500"
+  },
+  previewSection: {
+    paddingHorizontal: 18,
+    paddingVertical: 18
   },
   previewCard: {
-    backgroundColor: "#0F172A",
-    borderRadius: 20,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(148, 163, 184, 0.16)",
-    padding: 22,
+    padding: 20
+  },
+  cardTopMeta: {
+    flexDirection: "row",
     alignItems: "center",
-    marginBottom: 18
+    gap: 8
   },
-  transparentCard: {
-    backgroundColor: "transparent",
-    borderStyle: "dashed",
-    borderColor: "rgba(148, 163, 184, 0.35)"
-  },
-  kicker: {
-    color: "#10B981",
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1.4
+  cardHeaderText: {
+    fontSize: 12,
+    fontWeight: "500"
   },
   heroDistance: {
-    color: "#F8FAFC",
-    fontSize: 40,
-    fontWeight: "700",
-    letterSpacing: -1.2,
-    marginTop: 8,
+    fontSize: 36,
+    fontWeight: "600",
+    letterSpacing: -1,
+    marginTop: 12,
     ...ATECH_TYPOGRAPHY.tabularNumsNative
   },
   subStats: {
-    color: "#94A3B8",
     fontSize: 13,
-    fontWeight: "500",
-    marginTop: 4,
+    marginTop: 3,
     ...ATECH_TYPOGRAPHY.tabularNumsNative
-  },
-  subtitle: {
-    color: "#64748B",
-    fontSize: 12,
-    marginTop: 6
   },
   miniMapWrap: {
     width: "100%",
     marginTop: 16
   },
-  maskRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
+  cardFooterText: {
+    fontSize: 11,
     marginTop: 12
   },
-  maskText: {
-    color: "#94A3B8",
-    fontSize: 11,
-    fontWeight: "500"
-  },
-  linkBar: {
+  sectionRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingLeft: 14,
-    paddingRight: 8,
-    paddingVertical: 8,
-    marginBottom: 18
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderBottomWidth: 1
   },
   linkTextWrap: {
     flex: 1,
-    marginRight: 10
+    marginRight: 12
   },
-  linkLabel: {
+  rowKicker: {
     fontSize: 10,
     fontWeight: "600",
-    letterSpacing: 0.4
+    letterSpacing: 0.6
   },
   linkUrl: {
     fontSize: 13,
-    fontWeight: "600",
-    marginTop: 1
+    fontWeight: "500",
+    marginTop: 2
   },
   copyBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
     borderRadius: 8,
+    borderWidth: 1,
     paddingHorizontal: 12,
-    paddingVertical: 8
+    paddingVertical: 7
   },
   copyText: {
-    color: "#FFFFFF",
     fontSize: 12,
-    fontWeight: "700"
+    fontWeight: "600"
   },
   togglesList: {
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    marginBottom: 20
+    paddingHorizontal: 18,
+    borderBottomWidth: 1
   },
   toggleRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingVertical: 11,
+    paddingVertical: 12,
     borderBottomWidth: 1
   },
   toggleLabel: {
     fontSize: 13,
     fontWeight: "500"
   },
-  primaryShareBtn: {
+  actionsBlock: {
+    paddingHorizontal: 18,
+    paddingTop: 18
+  },
+  primaryBtn: {
     height: 46,
-    borderRadius: 11,
+    borderRadius: 10,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8
   },
-  primaryShareText: {
-    color: "#FFFFFF",
+  primaryBtnText: {
     fontSize: 14,
     fontWeight: "600"
   },
@@ -501,22 +508,21 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 10
   },
-  secondaryChannelBtn: {
+  secondaryBtn: {
     flex: 1,
-    height: 40,
-    borderRadius: 10,
+    height: 38,
+    borderRadius: 9,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center"
   },
-  secondaryChannelText: {
+  secondaryBtnText: {
     fontSize: 12,
-    fontWeight: "600"
+    fontWeight: "500"
   },
   statusText: {
     fontSize: 12,
-    fontWeight: "600",
     textAlign: "center",
-    marginTop: 14
+    marginTop: 12
   }
 });
