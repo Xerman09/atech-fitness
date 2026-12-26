@@ -3,6 +3,13 @@
 All notable changes to ATECH Fitness are documented in this file.
 Format follows Conventional Commits and semantic versioning per Phase Exit Gate.
 
+## [0.4.0] - 2026-12-26
+
+### Phase 3: Stored Road & Location Intelligence Engine
+- Added BullMQ spatial worker (`apps/api/src/workers/spatial-worker.ts`) performing automatic Home/Office Privacy Zone clipping (`200m-1000m`) and OSM/OSRM map matching.
+- Implemented ordered road segment extraction (`activity_roads`), barangay/city reverse geocoding, lifetime user road history rollups (`user_road_history`), road search (`/api/roads?q=`), and personal heatmap GeoJSON (`/api/roads/heatmap`).
+- Built the React Native "Roads Logged" explorer with multi-color MapLibre Personal Heatmap, instant search bar, and road-by-road elevation and distance stats.
+
 ## [0.3.0] - 2026-12-26
 
 ### Phase 2: Interactive MapLibre Vector Map & Online-First GPS Tracker
