@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { useRouter } from "expo-router";
+import Svg, { Circle } from "react-native-svg";
 import {
   ATECH_COLORS,
   ATECH_SPACING,
@@ -11,7 +12,7 @@ import {
   formatElevation,
   formatPace
 } from "@atech/shared";
-import { Activity, ArrowUpRight, Footprints, Mountain } from "lucide-react-native";
+import { Activity, ArrowUpRight, Footprints, Mountain, Play } from "lucide-react-native";
 import { RouteMiniMap } from "./RouteMiniMap";
 
 const palette = ATECH_COLORS.dark;
@@ -41,7 +42,7 @@ export const PERSONAL_ACTIVITIES: PersonalActivityItem[] = [
     id: "act-walk-1",
     slug: "burnham-morning-walk",
     sport: "walk",
-    timestampLabel: "Today, 7:15 AM",
+    timestampLabel: "Today · 7:15 AM",
     city: "Baguio City",
     title: "Morning Walk — Burnham Park",
     distanceM: 4320,
@@ -53,18 +54,20 @@ export const PERSONAL_ACTIVITIES: PersonalActivityItem[] = [
     isSaved: true,
     coordinates: [
       [120.5949, 16.4106],
-      [120.5934, 16.4119],
-      [120.5923, 16.4131],
-      [120.5938, 16.4142],
-      [120.5952, 16.4126],
-      [120.5949, 16.4106]
+      [120.5937, 16.4112],
+      [120.5926, 16.4122],
+      [120.5923, 16.4133],
+      [120.5934, 16.4142],
+      [120.5948, 16.4137],
+      [120.5955, 16.4123],
+      [120.5951, 16.4111]
     ]
   },
   {
     id: "act-run-1",
     slug: "baguio-21k",
     sport: "run",
-    timestampLabel: "Yesterday, 6:12 AM",
+    timestampLabel: "Yesterday · 6:12 AM",
     city: "Baguio City",
     title: "Baguio Virtual 21K — Session Rd Loop",
     distanceM: 21120,
@@ -79,9 +82,11 @@ export const PERSONAL_ACTIVITIES: PersonalActivityItem[] = [
       [120.5983, 16.4114],
       [120.5994, 16.4102],
       [120.5949, 16.4106],
+      [120.6012, 16.4084],
       [120.6064, 16.4082],
       [120.6114, 16.4122],
-      [120.6043, 16.4153],
+      [120.6075, 16.4158],
+      [120.6015, 16.4144],
       [120.5975, 16.4135]
     ]
   },
@@ -89,7 +94,7 @@ export const PERSONAL_ACTIVITIES: PersonalActivityItem[] = [
     id: "act-walk-2",
     slug: "session-evening-walk",
     sport: "walk",
-    timestampLabel: "Dec 24, 6:40 PM",
+    timestampLabel: "Dec 24 · 6:40 PM",
     city: "Baguio City",
     title: "Evening Recovery Walk — Session Rd",
     distanceM: 3150,
@@ -111,7 +116,7 @@ export const PERSONAL_ACTIVITIES: PersonalActivityItem[] = [
     id: "act-trail-1",
     slug: "tempo-10k-cjj",
     sport: "trail",
-    timestampLabel: "Dec 23, 5:45 AM",
+    timestampLabel: "Dec 23 · 5:45 AM",
     city: "Baguio City",
     title: "Pine Ridge Trail 10K — Camp John Hay",
     distanceM: 10040,
@@ -123,34 +128,69 @@ export const PERSONAL_ACTIVITIES: PersonalActivityItem[] = [
     isSaved: true,
     coordinates: [
       [120.606, 16.396],
-      [120.609, 16.398],
-      [120.613, 16.4],
+      [120.6085, 16.3976],
+      [120.611, 16.3988],
+      [120.6135, 16.4004],
       [120.616, 16.403],
-      [120.612, 16.405]
+      [120.6135, 16.4048],
+      [120.6105, 16.4042]
     ]
   }
 ];
 
 const WEEKLY_BARS = [
-  { day: "M", km: 4.1, type: "walk" as const },
-  { day: "T", km: 10.0, type: "trail" as const },
-  { day: "W", km: 3.2, type: "walk" as const },
-  { day: "T", km: 0, type: "walk" as const },
-  { day: "F", km: 21.1, type: "run" as const },
-  { day: "S", km: 4.3, type: "walk" as const, isToday: true },
-  { day: "S", km: 0, type: "walk" as const }
+  { day: "Mon", short: "M", km: 4.1, label: "4.1 km Walk", type: "walk" as const },
+  { day: "Tue", short: "T", km: 10.0, label: "10.0 km Trail", type: "trail" as const },
+  { day: "Wed", short: "W", km: 3.2, label: "3.2 km Walk", type: "walk" as const },
+  { day: "Thu", short: "T", km: 0, label: "Rest Day", type: "walk" as const },
+  { day: "Fri", short: "F", km: 21.1, label: "21.1 km Run", type: "run" as const },
+  { day: "Sat", short: "S", km: 4.3, label: "4.3 km Walk", type: "walk" as const, isToday: true },
+  { day: "Sun", short: "S", km: 0, label: "Upcoming", type: "walk" as const }
 ];
 
 const FILTERS: PersonalFilter[] = ["All", "Walks", "Runs", "Trails", "Saved"];
 
 function getSportMeta(sport: PersonalActivityItem["sport"]) {
-  if (sport === "walk") {
-    return { label: "Walk", color: palette.cyan, Icon: Footprints };
-  }
-  if (sport === "trail") {
-    return { label: "Trail", color: palette.amber, Icon: Mountain };
-  }
+  if (sport === "walk") return { label: "Walk", color: palette.cyan, Icon: Footprints };
+  if (sport === "trail") return { label: "Trail", color: palette.amber, Icon: Mountain };
   return { label: "Run", color: palette.emerald, Icon: Activity };
+}
+
+function WeeklyGoalRing({ progressPct }: { progressPct: number }): React.JSX.Element {
+  const size = 56;
+  const stroke = 4.5;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const dashOffset = c * (1 - Math.min(1, progressPct / 100));
+
+  return (
+    <View style={styles.ringWrap}>
+      <Svg width={size} height={size}>
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke="rgba(148, 163, 184, 0.16)"
+          strokeWidth={stroke}
+          fill="none"
+        />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={palette.emerald}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={`${c} ${c}`}
+          strokeDashoffset={dashOffset}
+          rotation="-90"
+          origin={`${size / 2}, ${size / 2}`}
+          fill="none"
+        />
+      </Svg>
+      <Text style={styles.ringPct}>{progressPct}%</Text>
+    </View>
+  );
 }
 
 export function ActivityFeedList({
@@ -163,6 +203,7 @@ export function ActivityFeedList({
   const router = useRouter();
   const [activeFilter, setActiveFilter] = useState<PersonalFilter>(initialFilter);
   const [period, setPeriod] = useState<SummaryPeriod>("Week");
+  const [selectedDayIdx, setSelectedDayIdx] = useState<number>(5);
 
   const filteredData = useMemo(() => {
     switch (activeFilter) {
@@ -179,23 +220,15 @@ export function ActivityFeedList({
     }
   }, [activeFilter]);
 
+  const selectedDay = WEEKLY_BARS[selectedDayIdx] ?? WEEKLY_BARS[5]!;
   const maxBarKm = 22;
 
   const summaryHeader = (
     <View>
       {showPersonalSummary && (
         <View style={styles.summarySection}>
-          <View style={styles.summaryTopRow}>
-            <View>
-              <Text style={styles.summaryLabel}>
-                {period === "Week" ? "THIS WEEK" : "THIS MONTH"}
-              </Text>
-              <View style={styles.heroKmRow}>
-                <Text style={styles.heroKm}>{period === "Week" ? "42.7" : "164.2"}</Text>
-                <Text style={styles.heroUnit}>km</Text>
-              </View>
-            </View>
-
+          {/* Top Row: Period Switcher & Selected Day Readout */}
+          <View style={styles.topControlsRow}>
             <View style={styles.periodSwitch}>
               {(["Week", "Month"] as const).map((p) => (
                 <Pressable
@@ -209,12 +242,30 @@ export function ActivityFeedList({
                 </Pressable>
               ))}
             </View>
+            <Text style={styles.dayCallout}>
+              {selectedDay.day} · {selectedDay.label}
+            </Text>
           </View>
 
-          {/* Apple Health-inspired 7-day vertical activity bar chart */}
+          {/* Hero Volume + Goal Ring */}
+          <View style={styles.heroRow}>
+            <View>
+              <View style={styles.heroKmRow}>
+                <Text style={styles.heroKm}>{period === "Week" ? "42.7" : "164.2"}</Text>
+                <Text style={styles.heroUnit}>km</Text>
+              </View>
+              <Text style={styles.goalSubtext}>
+                {period === "Week" ? "Goal 50 km · +14% vs last week" : "Goal 200 km · On track"}
+              </Text>
+            </View>
+            <WeeklyGoalRing progressPct={period === "Week" ? 85 : 82} />
+          </View>
+
+          {/* Interactive 7-Day Activity Bar Chart */}
           <View style={styles.barsRow}>
             {WEEKLY_BARS.map((bar, idx) => {
-              const heightPct = bar.km > 0 ? Math.max(16, Math.round((bar.km / maxBarKm) * 100)) : 6;
+              const heightPct = bar.km > 0 ? Math.max(18, Math.round((bar.km / maxBarKm) * 100)) : 7;
+              const isSelected = idx === selectedDayIdx;
               const barColor =
                 bar.km === 0
                   ? "rgba(148, 163, 184, 0.14)"
@@ -224,8 +275,12 @@ export function ActivityFeedList({
                       ? palette.amber
                       : palette.emerald;
               return (
-                <View key={`${bar.day}-${idx}`} style={styles.barCol}>
-                  <View style={styles.barTrack}>
+                <Pressable
+                  key={`${bar.day}-${idx}`}
+                  onPress={() => setSelectedDayIdx(idx)}
+                  style={styles.barCol}
+                >
+                  <View style={[styles.barTrack, isSelected && styles.barTrackSelected]}>
                     <View
                       style={[
                         styles.barFill,
@@ -233,13 +288,15 @@ export function ActivityFeedList({
                       ]}
                     />
                   </View>
-                  <Text style={[styles.barDay, bar.isToday && styles.barDayToday]}>{bar.day}</Text>
-                </View>
+                  <Text style={[styles.barDay, isSelected && styles.barDaySelected]}>
+                    {bar.short}
+                  </Text>
+                </Pressable>
               );
             })}
           </View>
 
-          {/* Clean Hairline Health Metrics */}
+          {/* Hairline Health Metrics */}
           <View style={styles.healthStrip}>
             <View style={styles.healthCell}>
               <Text style={styles.healthLabel}>Steps</Text>
@@ -256,10 +313,28 @@ export function ActivityFeedList({
               <Text style={styles.healthValue}>{period === "Week" ? "6" : "24"}</Text>
             </View>
           </View>
+
+          {/* Quick-Start Walk / Run Action Row */}
+          <View style={styles.quickStartRow}>
+            <Pressable
+              onPress={() => router.push("/(tabs)/map")}
+              style={[styles.quickBtn, styles.quickBtnWalk]}
+            >
+              <Footprints color={palette.cyan} size={15} />
+              <Text style={styles.quickBtnText}>Start Walk</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.push("/(tabs)/map")}
+              style={[styles.quickBtn, styles.quickBtnRun]}
+            >
+              <Play color={palette.background} size={14} fill={palette.background} />
+              <Text style={styles.quickBtnRunText}>Start Run</Text>
+            </Pressable>
+          </View>
         </View>
       )}
 
-      {/* Minimalist Activity Type Tabs */}
+      {/* Minimalist Activity Type Filter Bar */}
       <View style={styles.filterBar}>
         {FILTERS.map((filter) => {
           const isActive = filter === activeFilter;
@@ -281,7 +356,8 @@ export function ActivityFeedList({
     <View style={styles.container}>
       <FlashList
         data={filteredData}
-        estimatedItemSize={290}
+        estimatedItemSize={295}
+        showsVerticalScrollIndicator={false}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={summaryHeader}
         renderItem={({ item }) => {
@@ -337,7 +413,7 @@ export function ActivityFeedList({
                 </View>
               </View>
 
-              <RouteMiniMap coordinates={item.coordinates} strokeColor={color} height={106} />
+              <RouteMiniMap coordinates={item.coordinates} strokeColor={color} height={110} />
 
               <View style={styles.bottomRow}>
                 <View style={styles.roadsInline}>
@@ -370,49 +446,26 @@ const styles = StyleSheet.create({
   },
   summarySection: {
     paddingHorizontal: ATECH_SPACING.lg,
-    paddingTop: 18,
-    paddingBottom: 16,
+    paddingTop: 14,
+    paddingBottom: 18,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(148, 163, 184, 0.10)"
+    borderBottomColor: "rgba(148, 163, 184, 0.08)"
   },
-  summaryTopRow: {
+  topControlsRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "flex-start"
-  },
-  summaryLabel: {
-    color: palette.textMuted,
-    fontSize: 10,
-    fontWeight: "600",
-    letterSpacing: 1
-  },
-  heroKmRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 5,
-    marginTop: 2
-  },
-  heroKm: {
-    color: palette.textPrimary,
-    fontSize: 36,
-    fontWeight: "700",
-    letterSpacing: -1,
-    ...ATECH_TYPOGRAPHY.tabularNumsNative
-  },
-  heroUnit: {
-    color: palette.textSecondary,
-    fontSize: 15,
-    fontWeight: "500"
+    alignItems: "center",
+    marginBottom: 14
   },
   periodSwitch: {
     flexDirection: "row",
-    backgroundColor: "rgba(30, 41, 59, 0.75)",
+    backgroundColor: "rgba(30, 41, 59, 0.7)",
     borderRadius: 8,
     padding: 2
   },
   periodBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 4,
     borderRadius: 6
   },
   periodBtnActive: {
@@ -426,14 +479,59 @@ const styles = StyleSheet.create({
   periodTextActive: {
     color: palette.textPrimary
   },
+  dayCallout: {
+    color: palette.textSecondary,
+    fontSize: 11,
+    fontWeight: "500"
+  },
+  heroRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center"
+  },
+  heroKmRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 6
+  },
+  heroKm: {
+    color: palette.textPrimary,
+    fontSize: 40,
+    fontWeight: "700",
+    letterSpacing: -1.2,
+    ...ATECH_TYPOGRAPHY.tabularNumsNative
+  },
+  heroUnit: {
+    color: palette.textSecondary,
+    fontSize: 16,
+    fontWeight: "500"
+  },
+  goalSubtext: {
+    color: palette.textMuted,
+    fontSize: 12,
+    marginTop: 2
+  },
+  ringWrap: {
+    width: 56,
+    height: 56,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  ringPct: {
+    position: "absolute",
+    color: palette.textPrimary,
+    fontSize: 12,
+    fontWeight: "700",
+    ...ATECH_TYPOGRAPHY.tabularNumsNative
+  },
   barsRow: {
     flexDirection: "row",
     alignItems: "flex-end",
     justifyContent: "space-between",
-    height: 68,
+    height: 76,
     marginTop: 18,
-    marginBottom: 18,
-    gap: 10
+    marginBottom: 16,
+    gap: 8
   },
   barCol: {
     flex: 1,
@@ -442,11 +540,14 @@ const styles = StyleSheet.create({
   },
   barTrack: {
     flex: 1,
-    width: 10,
+    width: 12,
     justifyContent: "flex-end",
     backgroundColor: "rgba(30, 41, 59, 0.55)",
     borderRadius: 999,
     overflow: "hidden"
+  },
+  barTrackSelected: {
+    backgroundColor: "rgba(148, 163, 184, 0.22)"
   },
   barFill: {
     width: "100%",
@@ -456,17 +557,18 @@ const styles = StyleSheet.create({
     color: palette.textMuted,
     fontSize: 10,
     fontWeight: "600",
-    marginTop: 6
+    marginTop: 7
   },
-  barDayToday: {
+  barDaySelected: {
     color: palette.textPrimary
   },
   healthStrip: {
     flexDirection: "row",
     alignItems: "center",
-    paddingTop: 14,
+    paddingVertical: 14,
     borderTopWidth: 1,
-    borderTopColor: "rgba(148, 163, 184, 0.10)"
+    borderBottomWidth: 1,
+    borderColor: "rgba(148, 163, 184, 0.08)"
   },
   healthCell: {
     flex: 1
@@ -474,7 +576,7 @@ const styles = StyleSheet.create({
   stripDivider: {
     width: 1,
     height: 22,
-    backgroundColor: "rgba(148, 163, 184, 0.12)",
+    backgroundColor: "rgba(148, 163, 184, 0.10)",
     marginHorizontal: 10
   },
   healthLabel: {
@@ -488,6 +590,38 @@ const styles = StyleSheet.create({
     marginTop: 2,
     ...ATECH_TYPOGRAPHY.tabularNumsNative
   },
+  quickStartRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 14
+  },
+  quickBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: 999,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7
+  },
+  quickBtnWalk: {
+    backgroundColor: "rgba(30, 41, 59, 0.75)",
+    borderWidth: 1,
+    borderColor: "rgba(148, 163, 184, 0.14)"
+  },
+  quickBtnRun: {
+    backgroundColor: palette.emerald
+  },
+  quickBtnText: {
+    color: palette.textPrimary,
+    fontSize: 13,
+    fontWeight: "600"
+  },
+  quickBtnRunText: {
+    color: palette.background,
+    fontSize: 13,
+    fontWeight: "700"
+  },
   filterBar: {
     flexDirection: "row",
     gap: 18,
@@ -495,7 +629,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(148, 163, 184, 0.10)"
+    borderBottomColor: "rgba(148, 163, 184, 0.08)"
   },
   filterTab: {
     paddingBottom: 6,
@@ -517,7 +651,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: ATECH_SPACING.lg,
     paddingVertical: 18,
     borderBottomWidth: 1,
-    borderBottomColor: "rgba(148, 163, 184, 0.10)"
+    borderBottomColor: "rgba(148, 163, 184, 0.08)"
   },
   metaRow: {
     flexDirection: "row",
@@ -580,7 +714,7 @@ const styles = StyleSheet.create({
   metricDivider: {
     width: 1,
     height: 22,
-    backgroundColor: "rgba(148, 163, 184, 0.12)",
+    backgroundColor: "rgba(148, 163, 184, 0.10)",
     marginHorizontal: 10
   },
   metricLabel: {

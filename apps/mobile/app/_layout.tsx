@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -7,6 +7,22 @@ import { ATECH_COLORS } from "@atech/shared";
 const palette = ATECH_COLORS.dark;
 
 export default function RootLayout(): React.JSX.Element {
+  useEffect(() => {
+    if (Platform.OS === "web" && typeof document !== "undefined") {
+      const styleId = "atech-mobile-web-polish";
+      if (!document.getElementById(styleId)) {
+        const style = document.createElement("style");
+        style.id = styleId;
+        style.textContent = `
+          * { scrollbar-width: none; -ms-overflow-style: none; }
+          *::-webkit-scrollbar { display: none; }
+          body { background: #050811; overflow: hidden; }
+        `;
+        document.head.appendChild(style);
+      }
+    }
+  }, []);
+
   const stack = (
     <Stack
       screenOptions={{
@@ -48,18 +64,21 @@ export default function RootLayout(): React.JSX.Element {
 const styles = StyleSheet.create({
   webBackdrop: {
     flex: 1,
-    backgroundColor: "#070B14",
+    backgroundColor: "#050811",
     alignItems: "center",
-    justifyContent: "center"
+    justifyContent: "center",
+    paddingVertical: 14,
+    paddingHorizontal: 12
   },
   phoneFrame: {
     flex: 1,
     width: "100%",
-    maxWidth: 430,
+    maxWidth: 420,
+    maxHeight: 860,
     backgroundColor: palette.background,
-    borderLeftWidth: 1,
-    borderRightWidth: 1,
-    borderColor: "rgba(148, 163, 184, 0.14)",
+    borderRadius: 32,
+    borderWidth: 1,
+    borderColor: "rgba(148, 163, 184, 0.16)",
     overflow: "hidden"
   }
 });
