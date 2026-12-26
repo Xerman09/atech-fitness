@@ -18,6 +18,10 @@
         "backgroundColor": "#0F172A"
       }
     },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
     "plugins": [
       "expo-router",
       "@maplibre/maplibre-react-native"

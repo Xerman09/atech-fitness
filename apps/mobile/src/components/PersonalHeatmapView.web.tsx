@@ -1,0 +1,123 @@
+import React, { useEffect, useRef } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { ATECH_COLORS, ATECH_RADII, ATECH_SPACING } from "@atech/shared";
+import { ATECH_MAPLIBRE_STYLE_URL, DEFAULT_BAGUIO_CENTER } from "../map/atech-dark-style";
+import type { HeatmapSegment } from "./PersonalHeatmapView";
+
+const palette = ATECH_COLORS.dark;
+
+export interface PersonalHeatmapViewProps {
+  cityLabel: string;
+  totalKm: number;
+  segments: HeatmapSegment[];
+}
+
+export function PersonalHeatmapView({
+  cityLabel,
+  totalKm,
+  segments
+}: PersonalHeatmapViewProps): React.JSX.Element {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    let mapInstance: { remove: () => void } | null = null;
+
+    async function initMap() {
+      if (!containerRef.current) return;
+      const maplibregl = (await import("maplibre-gl")).default;
+      if (!active || !containerRef.current) return;
+
+      const map = new maplibregl.Map({
+        container: containerRef.current,
+        style: ATECH_MAPLIBRE_STYLE_URL,
+        center: DEFAULT_BAGUIO_CENTER,
+        zoom: 13.5,
+        attributionControl: false
+      });
+
+      map.on("load", () => {
+        const colors: Record<HeatmapSegment["intensity"], string> = {
+          high: palette.amber,
+          medium: palette.cyan,
+          low: palette.emerald
+        };
+
+        (["low", "medium", "high"] as const).forEach((level) => {
+          const features = segments
+            .filter((s) => s.intensity === level)
+            .map((s) => ({
+              type: "Feature" as const,
+              properties: { roadName: s.roadName },
+              geometry: { type: "LineString" as const, coordinates: s.coordinates }
+            }));
+
+          map.addSource(`heatmap-${level}`, {
+            type: "geojson",
+            data: { type: "FeatureCollection", features }
+          });
+
+          map.addLayer({
+            id: `heatmap-${level}-line`,
+            type: "line",
+            source: `heatmap-${level}`,
+            layout: { "line-cap": "round", "line-join": "round" },
+            paint: {
+              "line-color": colors[level],
+              "line-width": level === "high" ? 5 : 4,
+              "line-opacity": 0.92
+            }
+          });
+        });
+      });
+
+      mapInstance = map;
+    }
+
+    void initMap();
+    return () => {
+      active = false;
+      mapInstance?.remove();
+    };
+  }, [segments]);
+
+  return (
+    <View style={styles.wrapper}>
+      <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
+      <View style={styles.badge}>
+        <Text style={styles.badgeText}>
+          {cityLabel.toUpperCase()} HEATMAP • {totalKm.toFixed(1)} KM
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrapper: {
+    height: 220,
+    borderRadius: ATECH_RADII.lg,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: palette.border,
+    marginBottom: ATECH_SPACING.md,
+    backgroundColor: palette.background
+  },
+  badge: {
+    position: "absolute",
+    top: ATECH_SPACING.sm,
+    left: ATECH_SPACING.sm,
+    backgroundColor: "rgba(15, 23, 42, 0.90)",
+    borderColor: palette.amber,
+    borderWidth: 1,
+    borderRadius: ATECH_RADII.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 5
+  },
+  badgeText: {
+    color: palette.amber,
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 0.8
+  }
+});

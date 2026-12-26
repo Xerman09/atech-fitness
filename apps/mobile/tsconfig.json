@@ -2,7 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "jsx": "react-native",
-    "lib": ["ES2022"],
+    "lib": ["ES2022", "DOM"],
     "noEmit": true,
     "moduleResolution": "Bundler",
     "typeRoots": ["./node_modules/@types"],
