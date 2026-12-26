@@ -115,7 +115,8 @@ function summarizePoints(points: GpsPoint[]): {
 export async function registerActivityRoutes(
   app: FastifyInstance,
   store: InMemoryActivityStore,
-  onActivityCreated?: (activity: ActivityRecord) => Promise<void>
+  onActivityCreated?: (activity: ActivityRecord) => Promise<void>,
+  getActivityRoads?: (activityId: string) => unknown[]
 ): Promise<void> {
   app.post("/api/activities", { preHandler: [authenticate] }, async (request, reply) => {
     const parsed = CreateActivitySchema.safeParse(request.body);
@@ -190,6 +191,7 @@ export async function registerActivityRoutes(
         country: activity.country,
         startedAt: activity.startedAt,
         maskedPoints: activity.maskedPoints,
+        roads: getActivityRoads ? getActivityRoads(activity.id) : [],
         kudosCount: activity.kudosCount,
         commentsCount: activity.commentsCount
       })

@@ -6,18 +6,23 @@ import { registerHealthRoutes, type HealthChecker } from "./routes/health.js";
 import { registerAuthRoutes } from "./routes/auth.js";
 import { registerPrivacyZoneRoutes } from "./routes/privacy-zones.js";
 import { InMemoryActivityStore, registerActivityRoutes } from "./routes/activities.js";
+import { registerRoadRoutes } from "./routes/roads.js";
 import { InMemoryAuthAndPrivacyStore, type AuthAndPrivacyStore } from "./auth/store.js";
+import { processSpatialJob } from "./workers/spatial-worker.js";
+import { extractOrderedRoadSegments, InMemoryRoadVaultStore } from "./roads/extractor.js";
 
 export interface BuildServerOptions {
   healthChecker?: HealthChecker;
   authStore?: AuthAndPrivacyStore;
   activityStore?: InMemoryActivityStore;
+  roadStore?: InMemoryRoadVaultStore;
 }
 
 export function buildServer(options: BuildServerOptions = {}) {
   const app = Fastify({ logger: process.env.NODE_ENV !== "test" });
   const authStore = options.authStore ?? new InMemoryAuthAndPrivacyStore();
   const activityStore = options.activityStore ?? new InMemoryActivityStore();
+  const roadStore = options.roadStore ?? new InMemoryRoadVaultStore();
 
   app.register(cors, {
     origin: process.env.CORS_ORIGIN ?? true,
@@ -36,7 +41,24 @@ export function buildServer(options: BuildServerOptions = {}) {
     await registerHealthRoutes(instance, options.healthChecker);
     await registerAuthRoutes(instance, authStore);
     await registerPrivacyZoneRoutes(instance, authStore);
-    await registerActivityRoutes(instance, activityStore);
+    await registerActivityRoutes(
+      instance,
+      activityStore,
+      async (activity) => {
+        const privacyZones = await authStore.listPrivacyZones(activity.userId);
+        const spatial = await processSpatialJob({
+          activityId: activity.id,
+          userId: activity.userId,
+          points: activity.rawPoints,
+          privacyZones
+        });
+        activity.maskedPoints = spatial.maskedPoints;
+        const segments = extractOrderedRoadSegments(activity.id, spatial.matchedPoints);
+        roadStore.saveActivityRoads(activity.userId, activity.id, segments);
+      },
+      (activityId) => roadStore.getRoadsForActivity(activityId)
+    );
+    await registerRoadRoutes(instance, roadStore, activityStore);
   });
 
   return app;
