@@ -11,6 +11,7 @@ import { InMemoryRaceStore, registerRaceRoutes } from "./routes/races.js";
 import { InMemoryLiveRaceStore, registerLiveRaceRoutes } from "./routes/live-race.js";
 import { InMemoryOrderStore, registerPaymentRoutes } from "./routes/payments.js";
 import { InMemoryGamificationStore, registerGamificationRoutes } from "./routes/gamification.js";
+import { InMemorySafetyStore, registerSafetyRoutes } from "./routes/safety.js";
 import { InMemoryAuthAndPrivacyStore, type AuthAndPrivacyStore } from "./auth/store.js";
 import { processSpatialJob } from "./workers/spatial-worker.js";
 import { extractOrderedRoadSegments, InMemoryRoadVaultStore } from "./roads/extractor.js";
@@ -24,6 +25,7 @@ export interface BuildServerOptions {
   liveRaceStore?: InMemoryLiveRaceStore;
   orderStore?: InMemoryOrderStore;
   gamificationStore?: InMemoryGamificationStore;
+  safetyStore?: InMemorySafetyStore;
 }
 
 export function buildServer(options: BuildServerOptions = {}) {
@@ -35,6 +37,7 @@ export function buildServer(options: BuildServerOptions = {}) {
   const liveRaceStore = options.liveRaceStore ?? new InMemoryLiveRaceStore();
   const orderStore = options.orderStore ?? new InMemoryOrderStore();
   const gamificationStore = options.gamificationStore ?? new InMemoryGamificationStore();
+  const safetyStore = options.safetyStore ?? new InMemorySafetyStore();
 
   app.register(cors, {
     origin: process.env.CORS_ORIGIN ?? true,
@@ -75,6 +78,7 @@ export function buildServer(options: BuildServerOptions = {}) {
     await registerLiveRaceRoutes(instance, liveRaceStore);
     await registerPaymentRoutes(instance, orderStore);
     await registerGamificationRoutes(instance, gamificationStore);
+    await registerSafetyRoutes(instance, safetyStore);
   });
 
   return app;
