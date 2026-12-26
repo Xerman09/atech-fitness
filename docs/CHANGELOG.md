@@ -3,6 +3,13 @@
 All notable changes to ATECH Fitness are documented in this file.
 Format follows Conventional Commits and semantic versioning per Phase Exit Gate.
 
+## [0.2.0] - 2026-12-26
+
+### Phase 1: Spatial Database Schema (PostGIS), Auth & React Native Navigation Shell
+- Added PostgreSQL + PostGIS Prisma schema (`packages/db/prisma/schema.prisma`) with GIST spatial indexes, soft deletes, and `DECIMAL(10,2)` currency precision across all core tables.
+- Implemented Argon2id password hashing, JWT access/refresh token rotation, RBAC middleware (`athlete`, `club_admin`, `organizer`, `super_admin`), and Home/Office Privacy Zone CRUD (`200m-1000m`) in `apps/api`.
+- Built the React Native `expo-router` 5-tab Dark Slate shell (`Feed`, `Map`, `History`, `Roads`, `Share`) with `lucide-react-native` icons, `expo-secure-store` JWT persistence, and Medals/Profile modal.
+
 ## [0.1.0] - 2026-12-26
 
 ### Phase 0: Repository Foundation, Monorepo & ATECH Design Tokens
