@@ -3,6 +3,13 @@
 All notable changes to ATECH Fitness are documented in this file.
 Format follows Conventional Commits and semantic versioning per Phase Exit Gate.
 
+## [0.3.0] - 2026-12-26
+
+### Phase 2: Interactive MapLibre Vector Map & Online-First GPS Tracker
+- Integrated `@maplibre/maplibre-react-native` with custom ATECH Dark Slate styling, glowing emerald (`#10B981`) GPS trail polyline, and pulsing runner marker.
+- Implemented background 1Hz GPS recording (`expo-location` + `expo-task-manager`), WebSocket live streaming (`@fastify/websocket`), and `expo-sqlite` offline waypoint buffering with automatic reconnect flush.
+- Built the Live Track telemetry HUD with floating current road pill, live cheer banner, 4-metric `tabular-nums` sheet, `expo-speech` 1 km audio split cues, and thumb-reachable `Pause`, `Finish`, and `SOS` controls.
+
 ## [0.2.0] - 2026-12-26
 
 ### Phase 1: Spatial Database Schema (PostGIS), Auth & React Native Navigation Shell
