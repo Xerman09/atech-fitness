@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { BadgeUnlockModal } from "../src/components/BadgeUnlockModal";
 import { LaunchSplash } from "../src/components/LaunchSplash";
 import { LocalDataProvider } from "../src/store/LocalDataContext";
 import { ThemeProvider, useMobileTheme } from "../src/theme/ThemeContext";
@@ -86,6 +87,7 @@ function RootNavigator(): React.JSX.Element {
           ]}
         >
           {stack}
+          <BadgeUnlockModal />
           <LaunchSplash />
         </View>
       </View>
@@ -96,6 +98,7 @@ function RootNavigator(): React.JSX.Element {
     <View style={{ flex: 1 }}>
       <StatusBar style={isDark ? "light" : "dark"} backgroundColor={palette.background} />
       {stack}
+      <BadgeUnlockModal />
       <LaunchSplash />
     </View>
   );

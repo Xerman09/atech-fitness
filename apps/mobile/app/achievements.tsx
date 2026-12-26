@@ -32,7 +32,8 @@ export default function AchievementsModalScreen(): React.JSX.Element {
     weeklyDistanceProgressPct,
     dailyStepsProgressPct,
     gamification,
-    recordShareEvent
+    recordShareEvent,
+    replayBadgeUnlock
   } = useLocalData();
 
   const [activeCat, setActiveCat] = useState<FilterCat>("all");
@@ -220,14 +221,24 @@ export default function AchievementsModalScreen(): React.JSX.Element {
                 </Text>
               </View>
 
-              <View style={styles.emblemCenter}>
+              <Pressable
+                onPress={() => {
+                  if (badge.unlocked) {
+                    replayBadgeUnlock(badge);
+                  }
+                }}
+                style={styles.emblemCenter}
+                accessibilityLabel={
+                  badge.unlocked ? `Replay ${badge.title} unlock animation` : badge.title
+                }
+              >
                 <BadgeEmblem
                   tier={badge.tier}
                   motif={badge.motif}
                   unlocked={badge.unlocked}
                   size={84}
                 />
-              </View>
+              </Pressable>
 
               <Text style={[styles.badgeTitle, { color: palette.textPrimary }]} numberOfLines={1}>
                 {badge.title}

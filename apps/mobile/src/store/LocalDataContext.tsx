@@ -89,6 +89,7 @@ interface PersistedLocalStore {
   profile: LocalProfile;
   goals: LocalGoals;
   engagement: LocalEngagementStats;
+  seenBadgeIds: string[];
   activities: LocalActivityItem[];
   cloudAccount: CloudAccount | null;
 }
@@ -108,6 +109,7 @@ const DEFAULT_STORE: PersistedLocalStore = {
   },
   goals: DEFAULT_GOALS,
   engagement: DEFAULT_ENGAGEMENT,
+  seenBadgeIds: [],
   activities: [],
   cloudAccount: null
 };
@@ -208,6 +210,9 @@ export interface LocalDataContextValue {
   weeklySpark: WeekSparkDay[];
   gamification: GamificationStats;
   engagement: LocalEngagementStats;
+  activeUnlockedBadge: AthleteBadge | null;
+  dismissUnlockedBadge: () => void;
+  replayBadgeUnlock: (badge: AthleteBadge) => void;
   saveLocalActivity: (input: NewActivityInput) => LocalActivityItem;
   updateLocalProfile: (patch: Partial<LocalProfile>) => void;
   updateLocalGoals: (patch: Partial<LocalGoals>) => void;
@@ -227,6 +232,7 @@ export function LocalDataProvider({
 }): React.JSX.Element {
   const [store, setStore] = useState<PersistedLocalStore>(DEFAULT_STORE);
   const [hydrated, setHydrated] = useState(false);
+  const [replayedBadge, setReplayedBadge] = useState<AthleteBadge | null>(null);
 
   // Hydrate locally stored walks/runs/profile on startup (no login required)
   useEffect(() => {
@@ -246,6 +252,7 @@ export function LocalDataProvider({
               ...DEFAULT_ENGAGEMENT,
               ...(parsed.engagement ?? {})
             },
+            seenBadgeIds: Array.isArray(parsed.seenBadgeIds) ? parsed.seenBadgeIds : [],
             activities: Array.isArray(parsed.activities) ? parsed.activities : [],
             cloudAccount: parsed.cloudAccount ?? null
           });
@@ -573,6 +580,30 @@ export function LocalDataProvider({
       badges
     };
 
+    const newlyUnlocked = hydrated
+      ? badges.find((b) => b.unlocked && !store.seenBadgeIds.includes(b.id)) ?? null
+      : null;
+
+    const activeUnlockedBadge = replayedBadge ?? newlyUnlocked;
+
+    const dismissUnlockedBadge = () => {
+      if (replayedBadge) {
+        setReplayedBadge(null);
+        return;
+      }
+      if (!newlyUnlocked) return;
+      setStore((prev) => ({
+        ...prev,
+        seenBadgeIds: prev.seenBadgeIds.includes(newlyUnlocked.id)
+          ? prev.seenBadgeIds
+          : [...prev.seenBadgeIds, newlyUnlocked.id]
+      }));
+    };
+
+    const replayBadgeUnlock = (badge: AthleteBadge) => {
+      setReplayedBadge(badge);
+    };
+
     return {
       profile: store.profile,
       profileInitials: getInitials(store.profile.displayName),
@@ -589,6 +620,9 @@ export function LocalDataProvider({
       dailyStepsProgressPct,
       weeklySpark,
       gamification,
+      activeUnlockedBadge,
+      dismissUnlockedBadge,
+      replayBadgeUnlock,
       saveLocalActivity,
       updateLocalProfile,
       updateLocalGoals,
@@ -598,7 +632,7 @@ export function LocalDataProvider({
       syncPendingActivities,
       signOutCloud
     };
-  }, [store]);
+  }, [store, hydrated, replayedBadge]);
 
   return <LocalDataContext.Provider value={value}>{children}</LocalDataContext.Provider>;
 }
