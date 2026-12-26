@@ -7,6 +7,7 @@ import { registerAuthRoutes } from "./routes/auth.js";
 import { registerPrivacyZoneRoutes } from "./routes/privacy-zones.js";
 import { InMemoryActivityStore, registerActivityRoutes } from "./routes/activities.js";
 import { registerRoadRoutes } from "./routes/roads.js";
+import { InMemoryRaceStore, registerRaceRoutes } from "./routes/races.js";
 import { InMemoryAuthAndPrivacyStore, type AuthAndPrivacyStore } from "./auth/store.js";
 import { processSpatialJob } from "./workers/spatial-worker.js";
 import { extractOrderedRoadSegments, InMemoryRoadVaultStore } from "./roads/extractor.js";
@@ -16,6 +17,7 @@ export interface BuildServerOptions {
   authStore?: AuthAndPrivacyStore;
   activityStore?: InMemoryActivityStore;
   roadStore?: InMemoryRoadVaultStore;
+  raceStore?: InMemoryRaceStore;
 }
 
 export function buildServer(options: BuildServerOptions = {}) {
@@ -23,6 +25,7 @@ export function buildServer(options: BuildServerOptions = {}) {
   const authStore = options.authStore ?? new InMemoryAuthAndPrivacyStore();
   const activityStore = options.activityStore ?? new InMemoryActivityStore();
   const roadStore = options.roadStore ?? new InMemoryRoadVaultStore();
+  const raceStore = options.raceStore ?? new InMemoryRaceStore();
 
   app.register(cors, {
     origin: process.env.CORS_ORIGIN ?? true,
@@ -59,6 +62,7 @@ export function buildServer(options: BuildServerOptions = {}) {
       (activityId) => roadStore.getRoadsForActivity(activityId)
     );
     await registerRoadRoutes(instance, roadStore, activityStore);
+    await registerRaceRoutes(instance, raceStore);
   });
 
   return app;
