@@ -2,7 +2,6 @@ import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { useRouter } from "expo-router";
-import Svg, { Circle } from "react-native-svg";
 import {
   ATECH_COLORS,
   ATECH_SPACING,
@@ -12,18 +11,28 @@ import {
   formatElevation,
   formatPace
 } from "@atech/shared";
-import { Activity, ArrowUpRight, Footprints, Mountain, Play, Thermometer } from "lucide-react-native";
+import {
+  Activity,
+  Award,
+  ChevronRight,
+  Footprints,
+  MessageSquare,
+  Mountain,
+  Share2,
+  ThumbsUp
+} from "lucide-react-native";
 import { RouteMiniMap } from "./RouteMiniMap";
 
 const palette = ATECH_COLORS.dark;
 
 export type PersonalFilter = "All" | "Walks" | "Runs" | "Trails" | "Saved";
-export type SummaryPeriod = "Week" | "Month";
 
 export interface PersonalActivityItem {
   id: string;
   slug: string;
   sport: "walk" | "run" | "trail";
+  athleteName: string;
+  athleteInitials: string;
   timestampLabel: string;
   city: string;
   title: string;
@@ -32,6 +41,9 @@ export interface PersonalActivityItem {
   durationSec: number;
   elevationGainM: number;
   steps: number;
+  kudosCount: number;
+  commentsCount: number;
+  achievementLabel?: string;
   roads: string[];
   isSaved: boolean;
   coordinates: [number, number][];
@@ -42,14 +54,19 @@ export const PERSONAL_ACTIVITIES: PersonalActivityItem[] = [
     id: "act-walk-1",
     slug: "burnham-morning-walk",
     sport: "walk",
-    timestampLabel: "Today · 7:15 AM",
-    city: "Baguio City",
+    athleteName: "Alex Reyes",
+    athleteInitials: "AR",
+    timestampLabel: "Today at 7:15 AM",
+    city: "Baguio City, Benguet",
     title: "Morning Walk — Burnham Park",
     distanceM: 4320,
     avgPaceSecKm: 645,
     durationSec: 2786,
     elevationGainM: 42,
     steps: 5640,
+    kudosCount: 14,
+    commentsCount: 2,
+    achievementLabel: "Personal Record · Burnham Park Loop",
     roads: ["Burnham Park Loop", "Harrison Rd"],
     isSaved: true,
     coordinates: [
@@ -67,14 +84,19 @@ export const PERSONAL_ACTIVITIES: PersonalActivityItem[] = [
     id: "act-run-1",
     slug: "baguio-21k",
     sport: "run",
-    timestampLabel: "Yesterday · 6:12 AM",
-    city: "Baguio City",
+    athleteName: "Alex Reyes",
+    athleteInitials: "AR",
+    timestampLabel: "Yesterday at 6:12 AM",
+    city: "Baguio City, Benguet",
     title: "Baguio Virtual 21K — Session Rd Loop",
     distanceM: 21120,
     avgPaceSecKm: 324,
     durationSec: 6848,
     elevationGainM: 248,
     steps: 22410,
+    kudosCount: 42,
+    commentsCount: 8,
+    achievementLabel: "3 Achievements · Fastest Session Rd Segment",
     roads: ["Session Rd", "Burnham Loop", "Leonard Wood Rd", "South Drive"],
     isSaved: true,
     coordinates: [
@@ -94,14 +116,18 @@ export const PERSONAL_ACTIVITIES: PersonalActivityItem[] = [
     id: "act-walk-2",
     slug: "session-evening-walk",
     sport: "walk",
-    timestampLabel: "Dec 24 · 6:40 PM",
-    city: "Baguio City",
+    athleteName: "Alex Reyes",
+    athleteInitials: "AR",
+    timestampLabel: "Dec 24 at 6:40 PM",
+    city: "Baguio City, Benguet",
     title: "Evening Recovery Walk — Session Rd",
     distanceM: 3150,
     avgPaceSecKm: 690,
     durationSec: 2173,
     elevationGainM: 64,
     steps: 4120,
+    kudosCount: 9,
+    commentsCount: 1,
     roads: ["Session Rd", "Upper Session"],
     isSaved: false,
     coordinates: [
@@ -116,14 +142,19 @@ export const PERSONAL_ACTIVITIES: PersonalActivityItem[] = [
     id: "act-trail-1",
     slug: "tempo-10k-cjj",
     sport: "trail",
-    timestampLabel: "Dec 23 · 5:45 AM",
-    city: "Baguio City",
+    athleteName: "Alex Reyes",
+    athleteInitials: "AR",
+    timestampLabel: "Dec 23 at 5:45 AM",
+    city: "Baguio City, Benguet",
     title: "Pine Ridge Trail 10K — Camp John Hay",
     distanceM: 10040,
     avgPaceSecKm: 338,
     durationSec: 3393,
     elevationGainM: 312,
     steps: 11280,
+    kudosCount: 27,
+    commentsCount: 4,
+    achievementLabel: "Local Legend · Camp John Hay Trail",
     roads: ["Loakan Rd", "Ordonio Dr", "Pine Trail"],
     isSaved: true,
     coordinates: [
@@ -138,59 +169,12 @@ export const PERSONAL_ACTIVITIES: PersonalActivityItem[] = [
   }
 ];
 
-const WEEKLY_BARS = [
-  { day: "Mon", short: "M", km: 4.1, label: "4.1 km Walk", type: "walk" as const },
-  { day: "Tue", short: "T", km: 10.0, label: "10.0 km Trail", type: "trail" as const },
-  { day: "Wed", short: "W", km: 3.2, label: "3.2 km Walk", type: "walk" as const },
-  { day: "Thu", short: "T", km: 0, label: "Rest Day", type: "walk" as const },
-  { day: "Fri", short: "F", km: 21.1, label: "21.1 km Run", type: "run" as const },
-  { day: "Sat", short: "S", km: 4.3, label: "4.3 km Walk", type: "walk" as const, isToday: true },
-  { day: "Sun", short: "S", km: 0, label: "Upcoming", type: "walk" as const }
-];
-
 const FILTERS: PersonalFilter[] = ["All", "Walks", "Runs", "Trails", "Saved"];
 
 function getSportMeta(sport: PersonalActivityItem["sport"]) {
-  if (sport === "walk") return { label: "Walk", color: palette.cyan, Icon: Footprints };
-  if (sport === "trail") return { label: "Trail", color: palette.amber, Icon: Mountain };
-  return { label: "Run", color: palette.emerald, Icon: Activity };
-}
-
-function WeeklyGoalRing({ progressPct }: { progressPct: number }): React.JSX.Element {
-  const size = 56;
-  const stroke = 4.5;
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const dashOffset = c * (1 - Math.min(1, progressPct / 100));
-
-  return (
-    <View style={styles.ringWrap}>
-      <Svg width={size} height={size}>
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke="rgba(148, 163, 184, 0.16)"
-          strokeWidth={stroke}
-          fill="none"
-        />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke={palette.emerald}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={`${c} ${c}`}
-          strokeDashoffset={dashOffset}
-          rotation="-90"
-          origin={`${size / 2}, ${size / 2}`}
-          fill="none"
-        />
-      </Svg>
-      <Text style={styles.ringPct}>{progressPct}%</Text>
-    </View>
-  );
+  if (sport === "walk") return { color: palette.cyan, Icon: Footprints };
+  if (sport === "trail") return { color: palette.amber, Icon: Mountain };
+  return { color: palette.emerald, Icon: Activity };
 }
 
 export function ActivityFeedList({
@@ -202,8 +186,7 @@ export function ActivityFeedList({
 }): React.JSX.Element {
   const router = useRouter();
   const [activeFilter, setActiveFilter] = useState<PersonalFilter>(initialFilter);
-  const [period, setPeriod] = useState<SummaryPeriod>("Week");
-  const [selectedDayIdx, setSelectedDayIdx] = useState<number>(5);
+  const [kudosGiven, setKudosGiven] = useState<Record<string, boolean>>({});
 
   const filteredData = useMemo(() => {
     switch (activeFilter) {
@@ -220,134 +203,55 @@ export function ActivityFeedList({
     }
   }, [activeFilter]);
 
-  const selectedDay = WEEKLY_BARS[selectedDayIdx] ?? WEEKLY_BARS[5]!;
-  const maxBarKm = 22;
+  const toggleKudos = (id: string) => {
+    setKudosGiven((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
-  const summaryHeader = (
+  const listHeader = (
     <View>
       {showPersonalSummary && (
-        <View style={styles.summarySection}>
-          {/* Top Row: Period Switcher & Selected Day Readout */}
-          <View style={styles.topControlsRow}>
-            <View style={styles.periodSwitch}>
-              {(["Week", "Month"] as const).map((p) => (
-                <Pressable
-                  key={p}
-                  onPress={() => setPeriod(p)}
-                  style={[styles.periodBtn, period === p && styles.periodBtnActive]}
-                >
-                  <Text style={[styles.periodText, period === p && styles.periodTextActive]}>
-                    {p}
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
-            <View style={styles.weatherPill}>
-              <Thermometer color={palette.emerald} size={12} />
-              <Text style={styles.dayCallout}>
-                19°C · {selectedDay.day} {selectedDay.label}
-              </Text>
+        <Pressable onPress={() => router.push("/profile")} style={styles.snapshotCard}>
+          <View style={styles.snapshotHeader}>
+            <Text style={styles.snapshotTitle}>Your Weekly Snapshot</Text>
+            <View style={styles.seeMoreRow}>
+              <Text style={styles.seeMoreText}>Progress</Text>
+              <ChevronRight color={palette.emerald} size={14} />
             </View>
           </View>
 
-          {/* Hero Volume + Goal Ring */}
-          <View style={styles.heroRow}>
-            <View>
-              <View style={styles.heroKmRow}>
-                <Text style={styles.heroKm}>{period === "Week" ? "42.7" : "164.2"}</Text>
-                <Text style={styles.heroUnit}>km</Text>
-              </View>
-              <Text style={styles.goalSubtext}>
-                {period === "Week" ? "Goal 50 km · +14% vs last week" : "Goal 200 km · On track"}
-              </Text>
+          <View style={styles.snapshotMetrics}>
+            <View style={styles.snapCol}>
+              <Text style={styles.snapLabel}>Activities</Text>
+              <Text style={styles.snapValue}>6</Text>
             </View>
-            <WeeklyGoalRing progressPct={period === "Week" ? 85 : 82} />
-          </View>
-
-          {/* Interactive 7-Day Activity Bar Chart */}
-          <View style={styles.barsRow}>
-            {WEEKLY_BARS.map((bar, idx) => {
-              const heightPct = bar.km > 0 ? Math.max(18, Math.round((bar.km / maxBarKm) * 100)) : 7;
-              const isSelected = idx === selectedDayIdx;
-              const barColor =
-                bar.km === 0
-                  ? "rgba(148, 163, 184, 0.14)"
-                  : bar.type === "walk"
-                    ? palette.cyan
-                    : bar.type === "trail"
-                      ? palette.amber
-                      : palette.emerald;
-              return (
-                <Pressable
-                  key={`${bar.day}-${idx}`}
-                  onPress={() => setSelectedDayIdx(idx)}
-                  style={styles.barCol}
-                >
-                  <View style={[styles.barTrack, isSelected && styles.barTrackSelected]}>
-                    <View
-                      style={[
-                        styles.barFill,
-                        { height: `${heightPct}%`, backgroundColor: barColor }
-                      ]}
-                    />
-                  </View>
-                  <Text style={[styles.barDay, isSelected && styles.barDaySelected]}>
-                    {bar.short}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {/* Hairline Health Metrics */}
-          <View style={styles.healthStrip}>
-            <View style={styles.healthCell}>
-              <Text style={styles.healthLabel}>Steps</Text>
-              <Text style={styles.healthValue}>{period === "Week" ? "43,450" : "182,910"}</Text>
+            <View style={styles.snapCol}>
+              <Text style={styles.snapLabel}>Time</Text>
+              <Text style={styles.snapValue}>4h 13m</Text>
             </View>
-            <View style={styles.stripDivider} />
-            <View style={styles.healthCell}>
-              <Text style={styles.healthLabel}>Active Time</Text>
-              <Text style={styles.healthValue}>{period === "Week" ? "4h 13m" : "16h 42m"}</Text>
-            </View>
-            <View style={styles.stripDivider} />
-            <View style={styles.healthCell}>
-              <Text style={styles.healthLabel}>Sessions</Text>
-              <Text style={styles.healthValue}>{period === "Week" ? "6" : "24"}</Text>
+            <View style={styles.snapCol}>
+              <Text style={styles.snapLabel}>Distance</Text>
+              <Text style={styles.snapValue}>42.7 km</Text>
             </View>
           </View>
 
-          {/* Quick-Start Walk / Run Action Row */}
-          <View style={styles.quickStartRow}>
-            <Pressable
-              onPress={() => router.push("/(tabs)/map")}
-              style={[styles.quickBtn, styles.quickBtnWalk]}
-            >
-              <Footprints color={palette.cyan} size={15} />
-              <Text style={styles.quickBtnText}>Start Walk</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => router.push("/(tabs)/map")}
-              style={[styles.quickBtn, styles.quickBtnRun]}
-            >
-              <Play color={palette.background} size={14} fill={palette.background} />
-              <Text style={styles.quickBtnRunText}>Start Run</Text>
-            </Pressable>
+          <View style={styles.goalBarTrack}>
+            <View style={[styles.goalBarFill, { width: "85%" }]} />
           </View>
-        </View>
+          <Text style={styles.goalCaption}>42.7 / 50 km weekly goal · 43,450 steps</Text>
+        </Pressable>
       )}
 
-      {/* Minimalist Activity Type Filter Bar */}
+      {/* Strava Sport Filter Bar */}
       <View style={styles.filterBar}>
         {FILTERS.map((filter) => {
-          const isActive = filter === activeFilter;
+          const active = filter === activeFilter;
           return (
             <Pressable
               key={filter}
               onPress={() => setActiveFilter(filter)}
-              style={[styles.filterTab, isActive && styles.filterTabActive]}
+              style={[styles.filterPill, active && styles.filterPillActive]}
             >
-              <Text style={[styles.filterText, isActive && styles.filterTextActive]}>{filter}</Text>
+              <Text style={[styles.filterText, active && styles.filterTextActive]}>{filter}</Text>
             </Pressable>
           );
         })}
@@ -359,87 +263,133 @@ export function ActivityFeedList({
     <View style={styles.container}>
       <FlashList
         data={filteredData}
-        estimatedItemSize={295}
+        estimatedItemSize={365}
         showsVerticalScrollIndicator={false}
         keyExtractor={(item) => item.id}
-        ListHeaderComponent={summaryHeader}
+        ListHeaderComponent={listHeader}
         renderItem={({ item }) => {
-          const { label, color, Icon } = getSportMeta(item.sport);
-          const visibleRoads = item.roads.slice(0, 2);
-          const extraCount = Math.max(0, item.roads.length - visibleRoads.length);
+          const { color, Icon } = getSportMeta(item.sport);
+          const liked = Boolean(kudosGiven[item.id]);
+          const kudosTotal = item.kudosCount + (liked ? 1 : 0);
 
           return (
-            <Pressable
-              onPress={() =>
-                router.push({ pathname: "/activity/[slug]", params: { slug: item.slug } })
-              }
-              style={({ pressed }) => [styles.entry, pressed && { opacity: 0.86 }]}
-            >
-              <View style={styles.metaRow}>
-                <View style={styles.sportIconWrap}>
-                  <Icon color={color} size={15} />
+            <View style={styles.stravaCard}>
+              {/* Clickable top section opens Activity Detail */}
+              <Pressable
+                onPress={() =>
+                  router.push({ pathname: "/activity/[slug]", params: { slug: item.slug } })
+                }
+                style={styles.cardBody}
+              >
+                {/* Strava Author Header */}
+                <View style={styles.authorRow}>
+                  <View style={styles.avatar}>
+                    <Text style={styles.avatarText}>{item.athleteInitials}</Text>
+                  </View>
+                  <View style={styles.authorMeta}>
+                    <Text style={styles.authorName}>{item.athleteName}</Text>
+                    <View style={styles.subMetaRow}>
+                      <Icon color={color} size={12} />
+                      <Text style={styles.timestamp}>
+                        {item.timestampLabel} · {item.city}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
-                <View style={styles.metaTextWrap}>
-                  <Text style={styles.sportLabel}>
-                    {label} · {item.timestampLabel}
-                  </Text>
-                  <Text style={styles.cityLabel}>{item.city}</Text>
+
+                {/* Bold Activity Title */}
+                <Text style={styles.activityTitle}>{item.title}</Text>
+
+                {/* Strava 3-Column Metrics */}
+                <View style={styles.statsRow}>
+                  <View style={styles.statCol}>
+                    <Text style={styles.statLabel}>Distance</Text>
+                    <Text style={styles.statValue}>{formatDistance(item.distanceM)}</Text>
+                  </View>
+                  <View style={styles.statCol}>
+                    <Text style={styles.statLabel}>
+                      {item.sport === "walk" ? "Steps" : "Pace"}
+                    </Text>
+                    <Text style={styles.statValue}>
+                      {item.sport === "walk"
+                        ? item.steps.toLocaleString()
+                        : formatPace(item.avgPaceSecKm)}
+                    </Text>
+                  </View>
+                  <View style={styles.statCol}>
+                    <Text style={styles.statLabel}>Time</Text>
+                    <Text style={styles.statValue}>{formatDuration(item.durationSec)}</Text>
+                  </View>
                 </View>
+
+                {/* Strava Achievement Strip */}
+                {item.achievementLabel && (
+                  <View style={styles.achievementRow}>
+                    <Award color={palette.amber} size={14} />
+                    <Text style={styles.achievementText}>{item.achievementLabel}</Text>
+                  </View>
+                )}
+              </Pressable>
+
+              {/* Edge-to-Edge Strava Route Map */}
+              <Pressable
+                onPress={() =>
+                  router.push({ pathname: "/activity/[slug]", params: { slug: item.slug } })
+                }
+              >
+                <RouteMiniMap
+                  coordinates={item.coordinates}
+                  strokeColor={color}
+                  height={164}
+                  fullBleed={true}
+                  roadBadge={`${item.roads[0] ?? item.city} · ${formatElevation(item.elevationGainM)}`}
+                />
+              </Pressable>
+
+              {/* Strava Kudos Summary */}
+              <View style={styles.kudosSummaryRow}>
+                <View style={styles.miniAvatars}>
+                  <View style={[styles.miniDot, { backgroundColor: palette.emerald }]} />
+                  <View style={[styles.miniDot, { backgroundColor: palette.cyan, marginLeft: -6 }]} />
+                  <View style={[styles.miniDot, { backgroundColor: palette.amber, marginLeft: -6 }]} />
+                </View>
+                <Text style={styles.kudosSummaryText}>
+                  {kudosTotal} kudos · {item.commentsCount} comments
+                </Text>
+              </View>
+
+              {/* Strava 3-Action Footer Bar */}
+              <View style={styles.actionBar}>
+                <Pressable onPress={() => toggleKudos(item.id)} style={styles.actionBtn}>
+                  <ThumbsUp
+                    color={liked ? palette.emerald : palette.textSecondary}
+                    fill={liked ? palette.emerald : "transparent"}
+                    size={17}
+                  />
+                  <Text style={[styles.actionLabel, liked && { color: palette.emerald }]}>Kudos</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() =>
+                    router.push({ pathname: "/activity/[slug]", params: { slug: item.slug } })
+                  }
+                  style={styles.actionBtn}
+                >
+                  <MessageSquare color={palette.textSecondary} size={17} />
+                  <Text style={styles.actionLabel}>Comment</Text>
+                </Pressable>
+
                 <Pressable
                   onPress={() =>
                     router.push({ pathname: "/(tabs)/share", params: { slug: item.slug } })
                   }
-                  style={styles.shareLink}
+                  style={styles.actionBtn}
                 >
-                  <Text style={styles.shareLinkText}>Share</Text>
-                  <ArrowUpRight color={palette.textSecondary} size={13} />
+                  <Share2 color={palette.textSecondary} size={17} />
+                  <Text style={styles.actionLabel}>Share</Text>
                 </Pressable>
               </View>
-
-              <Text style={styles.title}>{item.title}</Text>
-
-              <View style={styles.metricsRow}>
-                <View style={styles.metricBlock}>
-                  <Text style={styles.metricLabel}>Distance</Text>
-                  <Text style={styles.metricValue}>{formatDistance(item.distanceM)}</Text>
-                </View>
-                <View style={styles.metricDivider} />
-                <View style={styles.metricBlock}>
-                  <Text style={styles.metricLabel}>
-                    {item.sport === "walk" ? "Steps" : "Pace"}
-                  </Text>
-                  <Text style={styles.metricValue}>
-                    {item.sport === "walk"
-                      ? item.steps.toLocaleString()
-                      : formatPace(item.avgPaceSecKm, false)}
-                  </Text>
-                </View>
-                <View style={styles.metricDivider} />
-                <View style={styles.metricBlock}>
-                  <Text style={styles.metricLabel}>Duration</Text>
-                  <Text style={styles.metricValue}>{formatDuration(item.durationSec)}</Text>
-                </View>
-              </View>
-
-              <RouteMiniMap coordinates={item.coordinates} strokeColor={color} height={110} />
-
-              <View style={styles.bottomRow}>
-                <View style={styles.roadsInline}>
-                  {visibleRoads.map((road) => (
-                    <Pressable key={road} onPress={() => router.push("/(tabs)/roads")}>
-                      <Text style={styles.roadChipText}>{road}</Text>
-                    </Pressable>
-                  ))}
-                  {extraCount > 0 && (
-                    <Pressable onPress={() => router.push("/(tabs)/roads")}>
-                      <Text style={styles.roadExtraText}>+{extraCount} more</Text>
-                    </Pressable>
-                  )}
-                </View>
-
-                <Text style={styles.elevInline}>{formatElevation(item.elevationGainM)}</Text>
-              </View>
-            </Pressable>
+            </View>
           );
         }}
       />
@@ -450,326 +400,219 @@ export function ActivityFeedList({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.background
+    backgroundColor: "#090E1A"
   },
-  summarySection: {
+  snapshotCard: {
+    backgroundColor: palette.background,
     paddingHorizontal: ATECH_SPACING.lg,
-    paddingTop: 14,
-    paddingBottom: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(148, 163, 184, 0.08)"
+    paddingTop: 16,
+    paddingBottom: 14,
+    borderBottomWidth: 8,
+    borderBottomColor: "#090E1A"
   },
-  topControlsRow: {
+  snapshotHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 14
+    marginBottom: 12
   },
-  periodSwitch: {
+  snapshotTitle: {
+    color: palette.textPrimary,
+    fontSize: 15,
+    fontWeight: "700"
+  },
+  seeMoreRow: {
     flexDirection: "row",
-    backgroundColor: "rgba(30, 41, 59, 0.7)",
-    borderRadius: 8,
-    padding: 2
+    alignItems: "center",
+    gap: 2
   },
-  periodBtn: {
-    paddingHorizontal: 11,
-    paddingVertical: 4,
-    borderRadius: 6
-  },
-  periodBtnActive: {
-    backgroundColor: palette.background
-  },
-  periodText: {
-    color: palette.textMuted,
-    fontSize: 11,
+  seeMoreText: {
+    color: palette.emerald,
+    fontSize: 12,
     fontWeight: "600"
   },
-  periodTextActive: {
-    color: palette.textPrimary
-  },
-  weatherPill: {
+  snapshotMetrics: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    backgroundColor: "rgba(30, 41, 59, 0.55)",
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4
+    marginBottom: 12
   },
-  dayCallout: {
-    color: palette.textSecondary,
-    fontSize: 11,
-    fontWeight: "500"
-  },
-  heroRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center"
-  },
-  heroKmRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 6
-  },
-  heroKm: {
-    color: palette.textPrimary,
-    fontSize: 40,
-    fontWeight: "700",
-    letterSpacing: -1.2,
-    ...ATECH_TYPOGRAPHY.tabularNumsNative
-  },
-  heroUnit: {
-    color: palette.textSecondary,
-    fontSize: 16,
-    fontWeight: "500"
-  },
-  goalSubtext: {
-    color: palette.textMuted,
-    fontSize: 12,
-    marginTop: 2
-  },
-  ringWrap: {
-    width: 56,
-    height: 56,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  ringPct: {
-    position: "absolute",
-    color: palette.textPrimary,
-    fontSize: 12,
-    fontWeight: "700",
-    ...ATECH_TYPOGRAPHY.tabularNumsNative
-  },
-  barsRow: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-    height: 76,
-    marginTop: 18,
-    marginBottom: 16,
-    gap: 8
-  },
-  barCol: {
-    flex: 1,
-    alignItems: "center",
-    height: "100%"
-  },
-  barTrack: {
-    flex: 1,
-    width: 12,
-    justifyContent: "flex-end",
-    backgroundColor: "rgba(30, 41, 59, 0.55)",
-    borderRadius: 999,
-    overflow: "hidden"
-  },
-  barTrackSelected: {
-    backgroundColor: "rgba(148, 163, 184, 0.22)"
-  },
-  barFill: {
-    width: "100%",
-    borderRadius: 999
-  },
-  barDay: {
-    color: palette.textMuted,
-    fontSize: 10,
-    fontWeight: "600",
-    marginTop: 7
-  },
-  barDaySelected: {
-    color: palette.textPrimary
-  },
-  healthStrip: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 14,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: "rgba(148, 163, 184, 0.08)"
-  },
-  healthCell: {
+  snapCol: {
     flex: 1
   },
-  stripDivider: {
-    width: 1,
-    height: 22,
-    backgroundColor: "rgba(148, 163, 184, 0.10)",
-    marginHorizontal: 10
-  },
-  healthLabel: {
+  snapLabel: {
     color: palette.textMuted,
     fontSize: 11
   },
-  healthValue: {
+  snapValue: {
     color: palette.textPrimary,
-    fontSize: 15,
+    fontSize: 18,
     fontWeight: "700",
     marginTop: 2,
     ...ATECH_TYPOGRAPHY.tabularNumsNative
   },
-  quickStartRow: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 14
-  },
-  quickBtn: {
-    flex: 1,
-    height: 42,
+  goalBarTrack: {
+    height: 4,
     borderRadius: 999,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 7
+    backgroundColor: "rgba(148, 163, 184, 0.14)",
+    overflow: "hidden"
   },
-  quickBtnWalk: {
-    backgroundColor: "rgba(30, 41, 59, 0.75)",
-    borderWidth: 1,
-    borderColor: "rgba(148, 163, 184, 0.14)"
-  },
-  quickBtnRun: {
+  goalBarFill: {
+    height: "100%",
+    borderRadius: 999,
     backgroundColor: palette.emerald
   },
-  quickBtnText: {
-    color: palette.textPrimary,
-    fontSize: 13,
-    fontWeight: "600"
-  },
-  quickBtnRunText: {
-    color: palette.background,
-    fontSize: 13,
-    fontWeight: "700"
+  goalCaption: {
+    color: palette.textMuted,
+    fontSize: 11,
+    marginTop: 6
   },
   filterBar: {
     flexDirection: "row",
-    gap: 18,
+    gap: 8,
+    backgroundColor: palette.background,
     paddingHorizontal: ATECH_SPACING.lg,
-    paddingTop: 12,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(148, 163, 184, 0.08)"
+    paddingVertical: 10,
+    borderBottomWidth: 8,
+    borderBottomColor: "#090E1A"
   },
-  filterTab: {
-    paddingBottom: 6,
-    borderBottomWidth: 2,
-    borderBottomColor: "transparent"
+  filterPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: "rgba(30, 41, 59, 0.65)"
   },
-  filterTabActive: {
-    borderBottomColor: palette.emerald
+  filterPillActive: {
+    backgroundColor: palette.emerald
   },
   filterText: {
-    color: palette.textMuted,
-    fontSize: 13,
+    color: palette.textSecondary,
+    fontSize: 12,
     fontWeight: "600"
   },
   filterTextActive: {
-    color: palette.textPrimary
+    color: palette.background,
+    fontWeight: "700"
   },
-  entry: {
+  stravaCard: {
+    backgroundColor: palette.background,
+    marginBottom: 8
+  },
+  cardBody: {
     paddingHorizontal: ATECH_SPACING.lg,
-    paddingVertical: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(148, 163, 184, 0.08)"
+    paddingTop: 16,
+    paddingBottom: 14
   },
-  metaRow: {
+  authorRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10
   },
-  sportIconWrap: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: "rgba(30, 41, 59, 0.8)",
+  avatar: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: palette.surface,
     borderWidth: 1,
-    borderColor: "rgba(148, 163, 184, 0.14)",
+    borderColor: "rgba(148, 163, 184, 0.2)",
     alignItems: "center",
     justifyContent: "center"
   },
-  metaTextWrap: {
+  avatarText: {
+    color: palette.emerald,
+    fontSize: 13,
+    fontWeight: "700"
+  },
+  authorMeta: {
     flex: 1
   },
-  sportLabel: {
-    color: palette.textSecondary,
-    fontSize: 12,
-    fontWeight: "500"
-  },
-  cityLabel: {
-    color: palette.textMuted,
-    fontSize: 11,
-    marginTop: 1
-  },
-  shareLink: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: "rgba(30, 41, 59, 0.7)"
-  },
-  shareLinkText: {
-    color: palette.textSecondary,
-    fontSize: 11,
-    fontWeight: "600"
-  },
-  title: {
+  authorName: {
     color: palette.textPrimary,
-    fontSize: 16,
-    fontWeight: "600",
-    letterSpacing: -0.2,
-    marginTop: 10
+    fontSize: 14,
+    fontWeight: "700"
   },
-  metricsRow: {
+  subMetaRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 12,
-    marginBottom: 12
+    gap: 5,
+    marginTop: 2
   },
-  metricBlock: {
-    flex: 1
-  },
-  metricDivider: {
-    width: 1,
-    height: 22,
-    backgroundColor: "rgba(148, 163, 184, 0.10)",
-    marginHorizontal: 10
-  },
-  metricLabel: {
+  timestamp: {
     color: palette.textMuted,
     fontSize: 11
   },
-  metricValue: {
+  activityTitle: {
     color: palette.textPrimary,
-    fontSize: 15,
+    fontSize: 18,
+    fontWeight: "700",
+    letterSpacing: -0.3,
+    marginTop: 12
+  },
+  statsRow: {
+    flexDirection: "row",
+    marginTop: 12
+  },
+  statCol: {
+    flex: 1
+  },
+  statLabel: {
+    color: palette.textMuted,
+    fontSize: 11
+  },
+  statValue: {
+    color: palette.textPrimary,
+    fontSize: 16,
     fontWeight: "700",
     marginTop: 2,
     ...ATECH_TYPOGRAPHY.tabularNumsNative
   },
-  bottomRow: {
+  achievementRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 10
+    gap: 6,
+    marginTop: 12
   },
-  roadsInline: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    flexShrink: 1
-  },
-  roadChipText: {
+  achievementText: {
     color: palette.textSecondary,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: "500"
   },
-  roadExtraText: {
-    color: palette.textMuted,
-    fontSize: 11
+  kudosSummaryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: ATECH_SPACING.lg,
+    paddingVertical: 10
   },
-  elevInline: {
+  miniAvatars: {
+    flexDirection: "row",
+    alignItems: "center"
+  },
+  miniDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: palette.background
+  },
+  kudosSummaryText: {
     color: palette.textMuted,
-    fontSize: 11,
-    fontWeight: "500",
-    ...ATECH_TYPOGRAPHY.tabularNumsNative
+    fontSize: 12
+  },
+  actionBar: {
+    flexDirection: "row",
+    borderTopWidth: 1,
+    borderTopColor: "rgba(148, 163, 184, 0.10)"
+  },
+  actionBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 12
+  },
+  actionLabel: {
+    color: palette.textSecondary,
+    fontSize: 12,
+    fontWeight: "600"
   }
 });
