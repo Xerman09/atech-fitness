@@ -9,6 +9,40 @@ import { useMobileTheme } from "../theme/ThemeContext";
 
 const SPARK_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
 
+interface ConfettiPiece {
+  id: number;
+  dx: number;
+  peakY: number;
+  endY: number;
+  spinDeg: number;
+  width: number;
+  height: number;
+  color: string;
+  delayRatio: number;
+}
+
+const CONFETTI_COLORS = ["#10B981", "#F59E0B", "#06B6D4", "#F8FAFC", "#FCD34D", "#34D399"];
+
+const CONFETTI_PIECES: ConfettiPiece[] = Array.from({ length: 28 }, (_, i) => {
+  const spread = ((i % 14) - 6.5) * 26 + (i % 3 === 0 ? 11 : -9);
+  const peakY = -95 - ((i * 37) % 135);
+  const endY = 230 + ((i * 29) % 160);
+  const spinDeg = (i % 2 === 0 ? 1 : -1) * (240 + ((i * 47) % 280));
+  const isRibbon = i % 3 === 0;
+  const isDiamond = i % 5 === 0;
+  return {
+    id: i,
+    dx: spread,
+    peakY,
+    endY,
+    spinDeg,
+    width: isRibbon ? 5 : isDiamond ? 7 : 8,
+    height: isRibbon ? 14 : isDiamond ? 7 : 5,
+    color: CONFETTI_COLORS[i % CONFETTI_COLORS.length]!,
+    delayRatio: (i % 6) * 0.03
+  };
+});
+
 const TIER_ACCENT: Record<string, string> = {
   bronze: "#E7A564",
   silver: "#CBD5E1",
@@ -30,6 +64,7 @@ export function BadgeUnlockModal(): React.JSX.Element | null {
   const medalRotate = useRef(new Animated.Value(0)).current;
   const medalFloat = useRef(new Animated.Value(0)).current;
   const burstProgress = useRef(new Animated.Value(0)).current;
+  const confettiProgress = useRef(new Animated.Value(0)).current;
   const contentSlide = useRef(new Animated.Value(18)).current;
   const contentOpacity = useRef(new Animated.Value(0)).current;
 
@@ -43,6 +78,7 @@ export function BadgeUnlockModal(): React.JSX.Element | null {
     medalRotate.setValue(0);
     medalFloat.setValue(0);
     burstProgress.setValue(0);
+    confettiProgress.setValue(0);
     contentSlide.setValue(18);
     contentOpacity.setValue(0);
 
@@ -69,6 +105,12 @@ export function BadgeUnlockModal(): React.JSX.Element | null {
         toValue: 1,
         duration: 720,
         easing: Easing.out(Easing.cubic),
+        useNativeDriver: useNative
+      }),
+      Animated.timing(confettiProgress, {
+        toValue: 1,
+        duration: 1850,
+        easing: Easing.out(Easing.quad),
         useNativeDriver: useNative
       }),
       Animated.sequence([
@@ -116,6 +158,7 @@ export function BadgeUnlockModal(): React.JSX.Element | null {
     activeUnlockedBadge,
     backdropOpacity,
     burstProgress,
+    confettiProgress,
     contentOpacity,
     contentSlide,
     medalFloat,
@@ -154,6 +197,46 @@ export function BadgeUnlockModal(): React.JSX.Element | null {
       ]}
     >
       <View style={[styles.modalCard, { backgroundColor: cardBg, borderColor: hairline }]}>
+        {/* Ballistic Confetti Cannon Layer */}
+        <View style={styles.confettiLayer} pointerEvents="none">
+          {CONFETTI_PIECES.map((piece) => {
+            const start = Math.max(piece.delayRatio, 0.01);
+            const apex = Math.min(start + 0.28, 0.55);
+            const tx = confettiProgress.interpolate({
+              inputRange: [0, start, apex, 1],
+              outputRange: [0, 0, piece.dx * 0.72, piece.dx * 1.15]
+            });
+            const ty = confettiProgress.interpolate({
+              inputRange: [0, start, apex, 1],
+              outputRange: [0, 0, piece.peakY, piece.endY]
+            });
+            const rot = confettiProgress.interpolate({
+              inputRange: [0, start, 1],
+              outputRange: ["0deg", "0deg", `${piece.spinDeg}deg`]
+            });
+            const op = confettiProgress.interpolate({
+              inputRange: [0, start, Math.min(start + 0.08, 0.4), 0.78, 1],
+              outputRange: [0, 0, 1, 0.95, 0]
+            });
+
+            return (
+              <Animated.View
+                key={piece.id}
+                style={[
+                  styles.confettiPiece,
+                  {
+                    width: piece.width,
+                    height: piece.height,
+                    backgroundColor: piece.id % 4 === 0 ? tierColor : piece.color,
+                    opacity: op,
+                    transform: [{ translateX: tx }, { translateY: ty }, { rotate: rot }]
+                  }
+                ]}
+              />
+            );
+          })}
+        </View>
+
         {/* Animated Medal Stage with Radial Burst & Spark Particles */}
         <View style={styles.medalStage}>
           <Animated.View
@@ -292,7 +375,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     paddingTop: 28,
     paddingBottom: 22,
-    alignItems: "center"
+    alignItems: "center",
+    overflow: "visible"
+  },
+  confettiLayer: {
+    position: "absolute",
+    top: 108,
+    left: "50%",
+    width: 1,
+    height: 1,
+    zIndex: 20,
+    overflow: "visible"
+  },
+  confettiPiece: {
+    position: "absolute",
+    borderRadius: 2
   },
   medalStage: {
     width: 160,
