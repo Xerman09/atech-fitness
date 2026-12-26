@@ -37,16 +37,20 @@ export default function TabsLayout(): React.JSX.Element {
           backgroundColor: palette.background,
           borderTopColor: "rgba(148, 163, 184, 0.12)",
           borderTopWidth: 1,
-          height: 66,
-          paddingBottom: 10,
-          paddingTop: 8
+          height: 64,
+          paddingBottom: 8,
+          paddingTop: 4
+        },
+        tabBarItemStyle: {
+          paddingVertical: 2
         },
         tabBarActiveTintColor: palette.emerald,
         tabBarInactiveTintColor: palette.textMuted,
         tabBarLabelStyle: {
           fontSize: 10,
           fontWeight: "600",
-          letterSpacing: 0.2
+          letterSpacing: 0.2,
+          marginTop: 2
         }
       }}
     >
