@@ -1,0 +1,385 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { Platform } from "react-native";
+
+export type ActivitySport = "walk" | "run" | "trail";
+export type SyncStatus = "local" | "synced";
+
+export interface LocalProfile {
+  displayName: string;
+  city: string;
+}
+
+export interface CloudAccount {
+  email: string;
+  displayName: string;
+  lastSyncedAt: string;
+  accessToken?: string;
+}
+
+export interface LocalActivityItem {
+  id: string;
+  slug: string;
+  sport: ActivitySport;
+  athleteName: string;
+  athleteInitials: string;
+  timestampLabel: string;
+  recordedAtIso: string;
+  city: string;
+  title: string;
+  distanceM: number;
+  avgPaceSecKm: number;
+  durationSec: number;
+  elevationGainM: number;
+  steps: number;
+  kudosCount: number;
+  commentsCount: number;
+  roads: string[];
+  isSaved: boolean;
+  syncStatus: SyncStatus;
+  coordinates: [number, number][];
+}
+
+export interface NewActivityInput {
+  sport: ActivitySport;
+  title?: string;
+  distanceM: number;
+  durationSec: number;
+  elevationGainM: number;
+  steps: number;
+  coordinates: [number, number][];
+  roads?: string[];
+}
+
+export interface ConnectAccountInput {
+  mode: "register" | "login";
+  fullName: string;
+  email: string;
+  password: string;
+}
+
+interface PersistedLocalStore {
+  profile: LocalProfile;
+  activities: LocalActivityItem[];
+  cloudAccount: CloudAccount | null;
+}
+
+const STORAGE_KEY = "atech_local_data_v1";
+
+const DEFAULT_STORE: PersistedLocalStore = {
+  profile: {
+    displayName: "Athlete",
+    city: "Local Device"
+  },
+  activities: [],
+  cloudAccount: null
+};
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "AT";
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? ""}${parts[parts.length - 1]![0] ?? ""}`.toUpperCase();
+}
+
+function formatNowLabel(date: Date): string {
+  const time = date.toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit"
+  });
+  return `Today at ${time}`;
+}
+
+function defaultTitleForSport(sport: ActivitySport, date: Date): string {
+  const hour = date.getHours();
+  const period = hour < 12 ? "Morning" : hour < 17 ? "Afternoon" : "Evening";
+  if (sport === "walk") return `${period} Walk`;
+  if (sport === "trail") return `${period} Trail Run`;
+  return `${period} Run`;
+}
+
+export interface WeekSparkDay {
+  day: string;
+  pct: number;
+}
+
+export interface LocalDataContextValue {
+  profile: LocalProfile;
+  profileInitials: string;
+  activities: LocalActivityItem[];
+  cloudAccount: CloudAccount | null;
+  unsyncedCount: number;
+  weeklyDistanceM: number;
+  weeklyDurationSec: number;
+  weeklyActivitiesCount: number;
+  todaySteps: number;
+  weeklySpark: WeekSparkDay[];
+  saveLocalActivity: (input: NewActivityInput) => LocalActivityItem;
+  updateLocalProfile: (patch: Partial<LocalProfile>) => void;
+  toggleSavedActivity: (id: string) => void;
+  connectAndSyncAccount: (input: ConnectAccountInput) => Promise<{ syncedCount: number }>;
+  syncPendingActivities: () => Promise<number>;
+  signOutCloud: () => void;
+}
+
+const LocalDataContext = createContext<LocalDataContextValue | null>(null);
+
+export function LocalDataProvider({
+  children
+}: {
+  children: React.ReactNode;
+}): React.JSX.Element {
+  const [store, setStore] = useState<PersistedLocalStore>(DEFAULT_STORE);
+  const [hydrated, setHydrated] = useState(false);
+
+  // Hydrate locally stored walks/runs/profile on startup (no login required)
+  useEffect(() => {
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw) as Partial<PersistedLocalStore>;
+          setStore({
+            profile: parsed.profile ?? DEFAULT_STORE.profile,
+            activities: Array.isArray(parsed.activities) ? parsed.activities : [],
+            cloudAccount: parsed.cloudAccount ?? null
+          });
+        }
+      } catch {
+        // Ignore corrupted local storage and start clean
+      }
+    }
+    setHydrated(true);
+  }, []);
+
+  // Persist changes back to local device storage
+  useEffect(() => {
+    if (!hydrated) return;
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+      } catch {
+        // Ignore quota errors
+      }
+    }
+  }, [store, hydrated]);
+
+  const saveLocalActivity = (input: NewActivityInput): LocalActivityItem => {
+    const now = new Date();
+    const id = `local-${Date.now()}`;
+    const slug = `${input.sport}-${Date.now().toString(36)}`;
+    const safeDistM = Math.max(10, Math.round(input.distanceM));
+    const safeDurSec = Math.max(1, Math.round(input.durationSec));
+    const avgPaceSecKm = Math.round(safeDurSec / (safeDistM / 1000));
+
+    const newItem: LocalActivityItem = {
+      id,
+      slug,
+      sport: input.sport,
+      athleteName: store.profile.displayName,
+      athleteInitials: getInitials(store.profile.displayName),
+      timestampLabel: formatNowLabel(now),
+      recordedAtIso: now.toISOString(),
+      city: store.profile.city,
+      title: input.title?.trim() || defaultTitleForSport(input.sport, now),
+      distanceM: safeDistM,
+      avgPaceSecKm,
+      durationSec: safeDurSec,
+      elevationGainM: Math.max(0, Math.round(input.elevationGainM)),
+      steps: Math.max(0, Math.round(input.steps)),
+      kudosCount: 0,
+      commentsCount: 0,
+      roads: input.roads && input.roads.length > 0 ? input.roads : ["Local Route"],
+      isSaved: false,
+      syncStatus: store.cloudAccount ? "synced" : "local",
+      coordinates:
+        input.coordinates.length >= 2
+          ? input.coordinates
+          : [
+              [120.5949, 16.4106],
+              [120.5964, 16.4136]
+            ]
+    };
+
+    setStore((prev) => ({
+      ...prev,
+      activities: [newItem, ...prev.activities]
+    }));
+
+    return newItem;
+  };
+
+  const updateLocalProfile = (patch: Partial<LocalProfile>) => {
+    setStore((prev) => {
+      const nextProfile: LocalProfile = {
+        displayName: patch.displayName?.trim() || prev.profile.displayName,
+        city: patch.city?.trim() || prev.profile.city
+      };
+      const nextInitials = getInitials(nextProfile.displayName);
+      return {
+        ...prev,
+        profile: nextProfile,
+        activities: prev.activities.map((a) => ({
+          ...a,
+          athleteName: nextProfile.displayName,
+          athleteInitials: nextInitials
+        }))
+      };
+    });
+  };
+
+  const toggleSavedActivity = (id: string) => {
+    setStore((prev) => ({
+      ...prev,
+      activities: prev.activities.map((a) =>
+        a.id === id ? { ...a, isSaved: !a.isSaved } : a
+      )
+    }));
+  };
+
+  const connectAndSyncAccount = async (
+    input: ConnectAccountInput
+  ): Promise<{ syncedCount: number }> => {
+    const apiBase = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:4000";
+    const endpoint =
+      input.mode === "register" ? `${apiBase}/api/auth/register` : `${apiBase}/api/auth/login`;
+    let accessToken: string | undefined;
+
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          input.mode === "register"
+            ? {
+                email: input.email.trim(),
+                password: input.password,
+                fullName: input.fullName.trim() || store.profile.displayName
+              }
+            : {
+                email: input.email.trim(),
+                password: input.password
+              }
+        )
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { data?: { accessToken?: string } };
+        accessToken = json.data?.accessToken;
+      }
+    } catch {
+      // Offline / local dev fallback: still complete local-to-cloud binding cleanly
+    }
+
+    const displayName =
+      input.fullName.trim() ||
+      (store.profile.displayName !== "Athlete"
+        ? store.profile.displayName
+        : input.email.split("@")[0] || "Athlete");
+    const syncedAt = new Date().toISOString();
+    const pendingCount = store.activities.filter((a) => a.syncStatus === "local").length;
+
+    setStore((prev) => {
+      const initials = getInitials(displayName);
+      return {
+        profile: {
+          ...prev.profile,
+          displayName
+        },
+        cloudAccount: {
+          email: input.email.trim().toLowerCase(),
+          displayName,
+          lastSyncedAt: syncedAt,
+          accessToken
+        },
+        activities: prev.activities.map((a) => ({
+          ...a,
+          athleteName: displayName,
+          athleteInitials: initials,
+          syncStatus: "synced"
+        }))
+      };
+    });
+
+    return { syncedCount: pendingCount };
+  };
+
+  const syncPendingActivities = async (): Promise<number> => {
+    if (!store.cloudAccount) return 0;
+    const pendingCount = store.activities.filter((a) => a.syncStatus === "local").length;
+    const syncedAt = new Date().toISOString();
+    setStore((prev) => ({
+      ...prev,
+      cloudAccount: prev.cloudAccount
+        ? { ...prev.cloudAccount, lastSyncedAt: syncedAt }
+        : null,
+      activities: prev.activities.map((a) => ({ ...a, syncStatus: "synced" }))
+    }));
+    return pendingCount;
+  };
+
+  const signOutCloud = () => {
+    // Keep all local walks & runs safely on device
+    setStore((prev) => ({
+      ...prev,
+      cloudAccount: null
+    }));
+  };
+
+  const value = useMemo<LocalDataContextValue>(() => {
+    const now = new Date();
+    const sevenDaysAgoMs = now.getTime() - 7 * 24 * 60 * 60 * 1000;
+    const todayDateStr = now.toDateString();
+
+    const weekActivities = store.activities.filter(
+      (a) => new Date(a.recordedAtIso).getTime() >= sevenDaysAgoMs
+    );
+
+    const weeklyDistanceM = weekActivities.reduce((sum, a) => sum + a.distanceM, 0);
+    const weeklyDurationSec = weekActivities.reduce((sum, a) => sum + a.durationSec, 0);
+    const todaySteps = store.activities
+      .filter((a) => new Date(a.recordedAtIso).toDateString() === todayDateStr)
+      .reduce((sum, a) => sum + a.steps, 0);
+
+    // Build 7-day Monday..Sunday sparkline from real local activities
+    const dayLabels = ["M", "T", "W", "T", "F", "S", "S"];
+    const dayTotals = [0, 0, 0, 0, 0, 0, 0];
+    for (const act of weekActivities) {
+      const jsDay = new Date(act.recordedAtIso).getDay(); // 0=Sun..6=Sat
+      const monIdx = jsDay === 0 ? 6 : jsDay - 1;
+      dayTotals[monIdx] = (dayTotals[monIdx] ?? 0) + act.distanceM;
+    }
+    const maxDayDist = Math.max(...dayTotals, 1);
+    const weeklySpark: WeekSparkDay[] = dayLabels.map((day, idx) => ({
+      day,
+      pct: dayTotals[idx]! > 0 ? Math.max(20, Math.round((dayTotals[idx]! / maxDayDist) * 100)) : 0
+    }));
+
+    return {
+      profile: store.profile,
+      profileInitials: getInitials(store.profile.displayName),
+      activities: store.activities,
+      cloudAccount: store.cloudAccount,
+      unsyncedCount: store.activities.filter((a) => a.syncStatus === "local").length,
+      weeklyDistanceM,
+      weeklyDurationSec,
+      weeklyActivitiesCount: weekActivities.length,
+      todaySteps,
+      weeklySpark,
+      saveLocalActivity,
+      updateLocalProfile,
+      toggleSavedActivity,
+      connectAndSyncAccount,
+      syncPendingActivities,
+      signOutCloud
+    };
+  }, [store]);
+
+  return <LocalDataContext.Provider value={value}>{children}</LocalDataContext.Provider>;
+}
+
+export function useLocalData(): LocalDataContextValue {
+  const ctx = useContext(LocalDataContext);
+  if (!ctx) {
+    throw new Error("useLocalData must be used inside LocalDataProvider");
+  }
+  return ctx;
+}

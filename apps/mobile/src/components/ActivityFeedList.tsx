@@ -11,13 +11,17 @@ import {
 import {
   Activity,
   ChevronRight,
+  Cloud,
   Footprints,
+  HardDrive,
   MessageSquare,
   Mountain,
+  Play,
   Share2,
   ThumbsUp
 } from "lucide-react-native";
 import { RouteMiniMap } from "./RouteMiniMap";
+import { useLocalData, type LocalActivityItem } from "../store/LocalDataContext";
 import { useMobileTheme } from "../theme/ThemeContext";
 
 export type PersonalFilter = "All" | "Walks" | "Runs" | "Trails" | "Saved";
@@ -164,16 +168,6 @@ export const PERSONAL_ACTIVITIES: PersonalActivityItem[] = [
   }
 ];
 
-const WEEK_SPARK = [
-  { day: "M", pct: 38 },
-  { day: "T", pct: 64 },
-  { day: "W", pct: 0 },
-  { day: "T", pct: 46 },
-  { day: "F", pct: 100 },
-  { day: "S", pct: 28 },
-  { day: "S", pct: 0 }
-];
-
 const FILTERS: PersonalFilter[] = ["All", "Walks", "Runs", "Trails", "Saved"];
 
 function getSportIcon(sport: PersonalActivityItem["sport"]) {
@@ -191,25 +185,37 @@ export function ActivityFeedList({
 }): React.JSX.Element {
   const router = useRouter();
   const { mode, isDark, palette: theme, cardBg, gutterBg, hairline, chipBg } = useMobileTheme();
+  const {
+    profile,
+    profileInitials,
+    activities,
+    cloudAccount,
+    unsyncedCount,
+    weeklyDistanceM,
+    weeklyDurationSec,
+    weeklyActivitiesCount,
+    todaySteps,
+    weeklySpark
+  } = useLocalData();
   const [activeFilter, setActiveFilter] = useState<PersonalFilter>(initialFilter);
   const [kudosGiven, setKudosGiven] = useState<Record<string, boolean>>({});
 
   const routeColor = isDark ? theme.emerald : "#059669";
 
-  const filteredData = useMemo(() => {
+  const filteredData: LocalActivityItem[] = useMemo(() => {
     switch (activeFilter) {
       case "Walks":
-        return PERSONAL_ACTIVITIES.filter((a) => a.sport === "walk");
+        return activities.filter((a) => a.sport === "walk");
       case "Runs":
-        return PERSONAL_ACTIVITIES.filter((a) => a.sport === "run");
+        return activities.filter((a) => a.sport === "run");
       case "Trails":
-        return PERSONAL_ACTIVITIES.filter((a) => a.sport === "trail");
+        return activities.filter((a) => a.sport === "trail");
       case "Saved":
-        return PERSONAL_ACTIVITIES.filter((a) => a.isSaved);
+        return activities.filter((a) => a.isSaved);
       default:
-        return PERSONAL_ACTIVITIES;
+        return activities;
     }
-  }, [activeFilter]);
+  }, [activeFilter, activities]);
 
   const toggleKudos = (id: string) => {
     setKudosGiven((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -219,22 +225,54 @@ export function ActivityFeedList({
     <View>
       {showPersonalSummary && (
         <View style={[styles.profileHero, { backgroundColor: cardBg, borderBottomColor: hairline }]}>
-          {/* Athlete Identity */}
-          <Pressable
-            onPress={() => router.push("/profile")}
-            style={styles.heroIdentityRow}
-          >
-            <View style={[styles.heroAvatar, { backgroundColor: chipBg, borderColor: hairline }]}>
-              <Text style={[styles.heroAvatarText, { color: theme.textPrimary }]}>AR</Text>
-            </View>
-            <View style={styles.heroIdentityMeta}>
-              <Text style={[styles.heroName, { color: theme.textPrimary }]}>Alex Reyes</Text>
-              <Text style={[styles.heroSub, { color: theme.textMuted }]}>
-                Baguio City, Benguet · 12-day streak
+          {/* Local Athlete Identity (No login required) */}
+          <View style={styles.heroIdentityRow}>
+            <Pressable
+              onPress={() => router.push("/profile")}
+              style={styles.heroIdentityPress}
+            >
+              <View style={[styles.heroAvatar, { backgroundColor: chipBg, borderColor: hairline }]}>
+                <Text style={[styles.heroAvatarText, { color: theme.textPrimary }]}>
+                  {profileInitials}
+                </Text>
+              </View>
+              <View style={styles.heroIdentityMeta}>
+                <Text style={[styles.heroName, { color: theme.textPrimary }]}>
+                  {profile.displayName}
+                </Text>
+                <Text style={[styles.heroSub, { color: theme.textMuted }]}>
+                  {profile.city} ·{" "}
+                  {cloudAccount ? cloudAccount.email : "Stored on this device"}
+                </Text>
+              </View>
+            </Pressable>
+
+            <Pressable
+              onPress={() => router.push("/sync")}
+              style={[
+                styles.syncChip,
+                {
+                  backgroundColor: chipBg,
+                  borderColor: cloudAccount ? routeColor : hairline
+                }
+              ]}
+              accessibilityLabel={cloudAccount ? "Cloud Sync Status" : "Back up and sync online"}
+            >
+              {cloudAccount ? (
+                <Cloud color={routeColor} size={13} strokeWidth={2} />
+              ) : (
+                <HardDrive color={theme.textSecondary} size={13} strokeWidth={1.8} />
+              )}
+              <Text
+                style={[
+                  styles.syncChipText,
+                  { color: cloudAccount ? routeColor : theme.textPrimary }
+                ]}
+              >
+                {cloudAccount ? "Synced" : "Sync"}
               </Text>
-            </View>
-            <ChevronRight color={theme.textMuted} size={17} />
-          </Pressable>
+            </Pressable>
+          </View>
 
           {/* Personal 3-Column Metrics */}
           <View
@@ -245,47 +283,62 @@ export function ActivityFeedList({
           >
             <View style={styles.statCol}>
               <Text style={[styles.statLabel, { color: theme.textMuted }]}>THIS WEEK</Text>
-              <Text style={[styles.heroStatValue, { color: theme.textPrimary }]}>42.7 km</Text>
+              <Text style={[styles.heroStatValue, { color: theme.textPrimary }]}>
+                {formatDistance(weeklyDistanceM)}
+              </Text>
             </View>
             <View style={[styles.statDivider, { backgroundColor: hairline }]} />
             <View style={styles.statCol}>
               <Text style={[styles.statLabel, { color: theme.textMuted }]}>STEPS TODAY</Text>
-              <Text style={[styles.heroStatValue, { color: theme.textPrimary }]}>5,640</Text>
+              <Text style={[styles.heroStatValue, { color: theme.textPrimary }]}>
+                {todaySteps.toLocaleString()}
+              </Text>
             </View>
             <View style={[styles.statDivider, { backgroundColor: hairline }]} />
             <View style={styles.statCol}>
               <Text style={[styles.statLabel, { color: theme.textMuted }]}>ACTIVITIES</Text>
-              <Text style={[styles.heroStatValue, { color: theme.textPrimary }]}>6</Text>
+              <Text style={[styles.heroStatValue, { color: theme.textPrimary }]}>
+                {weeklyActivitiesCount}
+              </Text>
             </View>
           </View>
 
           {/* Weekly Rhythm Sparkline */}
-          <View style={styles.heroSparkRow}>
+          <Pressable onPress={() => router.push("/profile")} style={styles.heroSparkRow}>
             <View>
               <Text style={[styles.weekKicker, { color: theme.textMuted }]}>WEEKLY RHYTHM</Text>
               <Text style={[styles.weekSubMeta, { color: theme.textSecondary }]}>
-                4h 13m active · 3 finisher medals
+                {weeklyDurationSec > 0 ? `${formatDuration(weeklyDurationSec)} active` : "Ready to move"}{" "}
+                ·{" "}
+                {cloudAccount
+                  ? "Cloud backup on"
+                  : unsyncedCount > 0
+                    ? `${unsyncedCount} local`
+                    : "Local storage"}
               </Text>
             </View>
-            <View style={styles.sparkBars}>
-              {WEEK_SPARK.map((d, i) => (
-                <View key={`${d.day}-${i}`} style={styles.sparkCol}>
-                  <View style={styles.sparkTrack}>
-                    <View
-                      style={[
-                        styles.sparkFill,
-                        {
-                          height: d.pct > 0 ? Math.max(4, Math.round((d.pct / 100) * 24)) : 3,
-                          backgroundColor: d.pct > 0 ? routeColor : hairline
-                        }
-                      ]}
-                    />
+            <View style={styles.sparkRightRow}>
+              <View style={styles.sparkBars}>
+                {weeklySpark.map((d, i) => (
+                  <View key={`${d.day}-${i}`} style={styles.sparkCol}>
+                    <View style={styles.sparkTrack}>
+                      <View
+                        style={[
+                          styles.sparkFill,
+                          {
+                            height: d.pct > 0 ? Math.max(4, Math.round((d.pct / 100) * 24)) : 3,
+                            backgroundColor: d.pct > 0 ? routeColor : hairline
+                          }
+                        ]}
+                      />
+                    </View>
+                    <Text style={[styles.sparkDay, { color: theme.textMuted }]}>{d.day}</Text>
                   </View>
-                  <Text style={[styles.sparkDay, { color: theme.textMuted }]}>{d.day}</Text>
-                </View>
-              ))}
+                ))}
+              </View>
+              <ChevronRight color={theme.textMuted} size={14} />
             </View>
-          </View>
+          </Pressable>
         </View>
       )}
 
@@ -325,15 +378,41 @@ export function ActivityFeedList({
     </View>
   );
 
+  const emptyState = (
+    <View style={[styles.emptyCard, { backgroundColor: cardBg, borderColor: hairline }]}>
+      <View style={[styles.emptyIconWrap, { backgroundColor: chipBg }]}>
+        <Footprints color={routeColor} size={22} strokeWidth={1.8} />
+      </View>
+      <Text style={[styles.emptyTitle, { color: theme.textPrimary }]}>
+        {activities.length === 0
+          ? "No activities recorded yet"
+          : `No ${activeFilter.toLowerCase()} yet`}
+      </Text>
+      <Text style={[styles.emptySub, { color: theme.textMuted }]}>
+        {activities.length === 0
+          ? "Your walks, runs, and trails are saved privately on this device. No account needed until you choose to sync online."
+          : "Record a new session to see it logged here automatically."}
+      </Text>
+      <Pressable
+        onPress={() => router.push("/(tabs)/map")}
+        style={[styles.emptyPrimaryBtn, { backgroundColor: routeColor }]}
+      >
+        <Play color="#FFFFFF" size={14} fill="#FFFFFF" />
+        <Text style={styles.emptyPrimaryText}>Record First Activity</Text>
+      </Pressable>
+    </View>
+  );
+
   return (
     <View style={[styles.container, { backgroundColor: gutterBg }]}>
       <FlashList
         data={filteredData}
-        extraData={{ mode, kudosGiven }}
+        extraData={{ mode, kudosGiven, activitiesLength: activities.length }}
         estimatedItemSize={368}
         showsVerticalScrollIndicator={false}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={listHeader}
+        ListEmptyComponent={emptyState}
         renderItem={({ item }) => {
           const Icon = getSportIcon(item.sport);
           const liked = Boolean(kudosGiven[item.id]);
@@ -369,6 +448,16 @@ export function ActivityFeedList({
                         {item.timestampLabel} · {item.city}
                       </Text>
                     </View>
+                  </View>
+                  <View style={[styles.statusTag, { backgroundColor: chipBg }]}>
+                    <Text
+                      style={[
+                        styles.statusTagText,
+                        { color: item.syncStatus === "synced" ? routeColor : theme.textMuted }
+                      ]}
+                    >
+                      {item.syncStatus === "synced" ? "Synced" : "Local"}
+                    </Text>
                   </View>
                 </View>
 
@@ -483,8 +572,87 @@ const styles = StyleSheet.create({
   heroIdentityRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    justifyContent: "space-between",
+    gap: 10,
     marginBottom: 16
+  },
+  heroIdentityPress: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12
+  },
+  syncChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1
+  },
+  syncChipText: {
+    fontSize: 11,
+    fontWeight: "600"
+  },
+  sparkRightRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8
+  },
+  emptyCard: {
+    marginHorizontal: 14,
+    marginTop: 6,
+    marginBottom: 20,
+    paddingHorizontal: 22,
+    paddingVertical: 28,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: "center"
+  },
+  emptyIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12
+  },
+  emptyTitle: {
+    fontSize: 16,
+    fontWeight: "600",
+    letterSpacing: -0.2
+  },
+  emptySub: {
+    fontSize: 13,
+    textAlign: "center",
+    lineHeight: 19,
+    marginTop: 6,
+    maxWidth: 280
+  },
+  emptyPrimaryBtn: {
+    marginTop: 18,
+    height: 42,
+    paddingHorizontal: 18,
+    borderRadius: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8
+  },
+  emptyPrimaryText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "600"
+  },
+  statusTag: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6
+  },
+  statusTagText: {
+    fontSize: 10,
+    fontWeight: "600"
   },
   heroAvatar: {
     width: 46,

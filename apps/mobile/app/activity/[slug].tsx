@@ -13,6 +13,7 @@ import {
 import { ArrowUpRight, ChevronRight, MapPin, ShieldCheck } from "lucide-react-native";
 import { LiveVectorMap } from "../../src/components/LiveVectorMap";
 import { PERSONAL_ACTIVITIES } from "../../src/components/ActivityFeedList";
+import { useLocalData } from "../../src/store/LocalDataContext";
 import { useMobileTheme } from "../../src/theme/ThemeContext";
 
 const CHART_BLUE = "#1D4ED8";
@@ -22,10 +23,13 @@ export default function ActivityDetailScreen(): React.JSX.Element {
   const { slug } = useLocalSearchParams<{ slug?: string }>();
   const router = useRouter();
   const { isDark, palette, cardBg, gutterBg, hairline } = useMobileTheme();
+  const { activities } = useLocalData();
   const [showFullWorkout, setShowFullWorkout] = useState(false);
 
   const activity =
-    PERSONAL_ACTIVITIES.find((a) => a.slug === slug) ?? PERSONAL_ACTIVITIES[0]!;
+    activities.find((a) => a.slug === slug) ??
+    PERSONAL_ACTIVITIES.find((a) => a.slug === slug) ??
+    PERSONAL_ACTIVITIES[0]!;
 
   const mapPoints: GpsPoint[] = activity.coordinates.map(([lng, lat], i) => ({
     lat,

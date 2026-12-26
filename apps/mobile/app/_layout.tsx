@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { LaunchSplash } from "../src/components/LaunchSplash";
+import { LocalDataProvider } from "../src/store/LocalDataContext";
 import { ThemeProvider, useMobileTheme } from "../src/theme/ThemeContext";
 
 function RootNavigator(): React.JSX.Element {
@@ -46,7 +47,14 @@ function RootNavigator(): React.JSX.Element {
       <Stack.Screen
         name="profile"
         options={{
-          title: "Athlete Profile",
+          title: "Profile & Local Data",
+          presentation: "modal"
+        }}
+      />
+      <Stack.Screen
+        name="sync"
+        options={{
+          title: "Cloud Sync",
           presentation: "modal"
         }}
       />
@@ -82,7 +90,9 @@ function RootNavigator(): React.JSX.Element {
 export default function RootLayout(): React.JSX.Element {
   return (
     <ThemeProvider>
-      <RootNavigator />
+      <LocalDataProvider>
+        <RootNavigator />
+      </LocalDataProvider>
     </ThemeProvider>
   );
 }

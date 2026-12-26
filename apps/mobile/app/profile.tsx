@@ -1,30 +1,59 @@
-import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { ATECH_SPACING, ATECH_TYPOGRAPHY } from "@atech/shared";
-import { Footprints, Shield, Trophy } from "lucide-react-native";
+import React, { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useRouter } from "expo-router";
+import { ATECH_SPACING, ATECH_TYPOGRAPHY, formatDistance } from "@atech/shared";
+import { ChevronRight, Cloud, HardDrive, Shield } from "lucide-react-native";
+import { useLocalData } from "../src/store/LocalDataContext";
 import { useMobileTheme } from "../src/theme/ThemeContext";
 
 export default function ProfileModalScreen(): React.JSX.Element {
+  const router = useRouter();
   const { isDark, palette, cardBg, chipBg, hairline } = useMobileTheme();
+  const {
+    profile,
+    profileInitials,
+    activities,
+    cloudAccount,
+    unsyncedCount,
+    weeklyDistanceM,
+    todaySteps,
+    updateLocalProfile
+  } = useLocalData();
+
+  const [nameInput, setNameInput] = useState(profile.displayName);
+  const [cityInput, setCityInput] = useState(profile.city);
+  const [savedNotice, setSavedNotice] = useState(false);
+
   const accent = isDark ? palette.emerald : "#059669";
+
+  const handleSaveLocalProfile = () => {
+    updateLocalProfile({ displayName: nameInput, city: cityInput });
+    setSavedNotice(true);
+    setTimeout(() => setSavedNotice(false), 1800);
+  };
 
   return (
     <ScrollView
       style={[styles.screen, { backgroundColor: cardBg }]}
       contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
     >
+      {/* Identity Header */}
       <View style={styles.identityRow}>
         <View style={[styles.avatar, { backgroundColor: chipBg, borderColor: hairline }]}>
-          <Text style={[styles.avatarText, { color: palette.textPrimary }]}>AR</Text>
+          <Text style={[styles.avatarText, { color: palette.textPrimary }]}>
+            {profileInitials}
+          </Text>
         </View>
-        <View>
-          <Text style={[styles.name, { color: palette.textPrimary }]}>Alex Reyes</Text>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.name, { color: palette.textPrimary }]}>{profile.displayName}</Text>
           <Text style={[styles.handle, { color: palette.textMuted }]}>
-            @alexreyes · Baguio City
+            {cloudAccount ? cloudAccount.email : "Local Device Profile · No account required"}
           </Text>
         </View>
       </View>
 
+      {/* Personal Stats */}
       <View
         style={[
           styles.statsStrip,
@@ -32,77 +61,106 @@ export default function ProfileModalScreen(): React.JSX.Element {
         ]}
       >
         <View style={styles.statCell}>
-          <Text style={[styles.statLabel, { color: palette.textMuted }]}>STREAK</Text>
-          <Text style={[styles.statValue, { color: palette.textPrimary }]}>12 days</Text>
+          <Text style={[styles.statLabel, { color: palette.textMuted }]}>THIS WEEK</Text>
+          <Text style={[styles.statValue, { color: palette.textPrimary }]}>
+            {formatDistance(weeklyDistanceM)}
+          </Text>
         </View>
         <View style={[styles.divider, { backgroundColor: hairline }]} />
         <View style={styles.statCell}>
-          <Text style={[styles.statLabel, { color: palette.textMuted }]}>SEASON XP</Text>
-          <Text style={[styles.statValue, { color: palette.textPrimary }]}>3,450</Text>
+          <Text style={[styles.statLabel, { color: palette.textMuted }]}>STEPS TODAY</Text>
+          <Text style={[styles.statValue, { color: palette.textPrimary }]}>
+            {todaySteps.toLocaleString()}
+          </Text>
         </View>
         <View style={[styles.divider, { backgroundColor: hairline }]} />
         <View style={styles.statCell}>
-          <Text style={[styles.statLabel, { color: palette.textMuted }]}>MEDALS</Text>
-          <Text style={[styles.statValue, { color: palette.textPrimary }]}>3</Text>
+          <Text style={[styles.statLabel, { color: palette.textMuted }]}>ACTIVITIES</Text>
+          <Text style={[styles.statValue, { color: palette.textPrimary }]}>
+            {activities.length}
+          </Text>
         </View>
       </View>
 
-      <View style={[styles.section, { borderBottomColor: hairline }]}>
-        <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>Finisher Medals</Text>
-        <View style={styles.medalRow}>
-          {["Baguio 21K", "Pine Trail 10K", "Session 5K"].map((medal) => (
-            <View
-              key={medal}
-              style={[styles.medalItem, { backgroundColor: chipBg, borderColor: hairline }]}
-            >
-              <Trophy color={palette.amber} size={18} strokeWidth={1.7} />
-              <Text style={[styles.medalName, { color: palette.textPrimary }]}>{medal}</Text>
-            </View>
-          ))}
-        </View>
-      </View>
-
+      {/* Storage & Optional Cloud Sync */}
       <View style={[styles.section, { borderBottomColor: hairline }]}>
         <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
-          Club Monthly Battle
+          Storage & Online Sync
         </Text>
-        <View style={styles.clubRow}>
-          <Text style={[styles.clubName, { color: palette.textPrimary }]}>
-            1. Baguio Pine Pacers
-          </Text>
-          <Text style={[styles.clubKm, { color: accent }]}>1,124.5 km</Text>
-        </View>
-        <View style={styles.clubRow}>
-          <Text style={[styles.clubName, { color: palette.textSecondary }]}>
-            2. BGC Midnight Striders
-          </Text>
-          <Text style={[styles.clubKm, { color: palette.textSecondary }]}>980.2 km</Text>
-        </View>
-      </View>
-
-      <View style={[styles.section, { borderBottomColor: hairline }]}>
-        <View style={styles.sectionHeaderRow}>
-          <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>Shoe Rotation</Text>
-          <Text style={[styles.warnLabel, { color: palette.amber }]}>Replace soon</Text>
-        </View>
-        <View style={styles.shoeRow}>
-          <Footprints color={palette.textSecondary} size={16} strokeWidth={1.7} />
+        <Pressable
+          onPress={() => router.push("/sync")}
+          style={[styles.syncCard, { backgroundColor: chipBg, borderColor: hairline }]}
+        >
+          {cloudAccount ? (
+            <Cloud color={accent} size={18} strokeWidth={1.8} />
+          ) : (
+            <HardDrive color={palette.textSecondary} size={18} strokeWidth={1.8} />
+          )}
           <View style={{ flex: 1 }}>
-            <Text style={[styles.shoeName, { color: palette.textPrimary }]}>ASICS Novablast 5</Text>
-            <Text style={[styles.shoeMeta, { color: palette.textMuted }]}>562.4 / 650 km</Text>
+            <Text style={[styles.syncTitle, { color: palette.textPrimary }]}>
+              {cloudAccount ? "Cloud Sync Connected" : "Stored Locally on Device"}
+            </Text>
+            <Text style={[styles.syncSub, { color: palette.textMuted }]}>
+              {cloudAccount
+                ? `${cloudAccount.email} · ${unsyncedCount === 0 ? "All synced" : `${unsyncedCount} pending`}`
+                : "Create an account anytime to back up and sync online"}
+            </Text>
           </View>
-        </View>
+          <ChevronRight color={palette.textMuted} size={16} />
+        </Pressable>
       </View>
 
+      {/* Local Profile Details (No account needed) */}
+      <View style={[styles.section, { borderBottomColor: hairline }]}>
+        <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+          Local Profile Details
+        </Text>
+        <View style={styles.formGroup}>
+          <Text style={[styles.fieldLabel, { color: palette.textMuted }]}>Display Name</Text>
+          <TextInput
+            value={nameInput}
+            onChangeText={setNameInput}
+            placeholder="Athlete"
+            placeholderTextColor={palette.textMuted}
+            style={[
+              styles.input,
+              { backgroundColor: chipBg, borderColor: hairline, color: palette.textPrimary }
+            ]}
+          />
+        </View>
+        <View style={styles.formGroup}>
+          <Text style={[styles.fieldLabel, { color: palette.textMuted }]}>City / Location</Text>
+          <TextInput
+            value={cityInput}
+            onChangeText={setCityInput}
+            placeholder="Baguio City"
+            placeholderTextColor={palette.textMuted}
+            style={[
+              styles.input,
+              { backgroundColor: chipBg, borderColor: hairline, color: palette.textPrimary }
+            ]}
+          />
+        </View>
+        <Pressable
+          onPress={handleSaveLocalProfile}
+          style={[styles.saveBtn, { backgroundColor: accent }]}
+        >
+          <Text style={styles.saveBtnText}>
+            {savedNotice ? "Saved Locally" : "Save Local Profile"}
+          </Text>
+        </Pressable>
+      </View>
+
+      {/* Privacy Notice */}
       <View style={[styles.section, { borderBottomWidth: 0 }]}>
-        <View style={styles.shoeRow}>
+        <View style={styles.privacyRow}>
           <Shield color={accent} size={16} strokeWidth={1.7} />
           <View style={{ flex: 1 }}>
-            <Text style={[styles.shoeName, { color: palette.textPrimary }]}>
-              Home Privacy Zone Active
+            <Text style={[styles.syncTitle, { color: palette.textPrimary }]}>
+              Private & Local-First
             </Text>
-            <Text style={[styles.shoeMeta, { color: palette.textMuted }]}>
-              500m radius · RA 10173 compliant
+            <Text style={[styles.syncSub, { color: palette.textMuted }]}>
+              Data stays on this device unless you choose to sync · RA 10173 compliant
             </Text>
           </View>
         </View>
@@ -143,7 +201,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3
   },
   handle: {
-    fontSize: 13,
+    fontSize: 12,
     marginTop: 2
   },
   statsStrip: {
@@ -176,65 +234,56 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     borderBottomWidth: 1
   },
-  sectionHeaderRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center"
-  },
   sectionTitle: {
     fontSize: 14,
     fontWeight: "600",
     marginBottom: 12
   },
-  warnLabel: {
-    fontSize: 11,
-    fontWeight: "600",
-    marginBottom: 12
-  },
-  medalRow: {
+  syncCard: {
     flexDirection: "row",
-    gap: 10
-  },
-  medalItem: {
-    flex: 1,
     alignItems: "center",
-    borderRadius: 10,
+    gap: 12,
+    borderRadius: 12,
     borderWidth: 1,
-    paddingVertical: 14,
-    paddingHorizontal: 8
+    padding: 14
   },
-  medalName: {
-    fontSize: 11,
-    fontWeight: "500",
-    marginTop: 8,
-    textAlign: "center"
-  },
-  clubRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 5
-  },
-  clubName: {
-    fontSize: 13,
-    fontWeight: "500"
-  },
-  clubKm: {
-    fontSize: 13,
-    fontWeight: "600",
-    ...ATECH_TYPOGRAPHY.tabularNumsNative
-  },
-  shoeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12
-  },
-  shoeName: {
+  syncTitle: {
     fontSize: 14,
     fontWeight: "600"
   },
-  shoeMeta: {
+  syncSub: {
     fontSize: 12,
-    marginTop: 2,
-    ...ATECH_TYPOGRAPHY.tabularNumsNative
+    marginTop: 2
+  },
+  formGroup: {
+    marginBottom: 12
+  },
+  fieldLabel: {
+    fontSize: 12,
+    marginBottom: 6
+  },
+  input: {
+    height: 42,
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    fontSize: 14
+  },
+  saveBtn: {
+    height: 42,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 4
+  },
+  saveBtnText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontWeight: "600"
+  },
+  privacyRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12
   }
 });

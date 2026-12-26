@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
 import {
   ATECH_COLORS,
   ATECH_SPACING,
@@ -14,6 +15,7 @@ import { AlertTriangle, Check, Pause, Play, Radio } from "lucide-react-native";
 import { LiveVectorMap } from "../../src/components/LiveVectorMap";
 import { computeRouteStats } from "../../src/gps/tracker";
 import { speakKilometerSplit } from "../../src/audio/speech-cues";
+import { useLocalData } from "../../src/store/LocalDataContext";
 
 const palette = ATECH_COLORS.dark;
 
@@ -35,7 +37,9 @@ const BAGUIO_WAYPOINTS: [number, number, number][] = [
 ];
 
 export default function LiveTrackScreen(): React.JSX.Element {
-  const [sport, setSport] = useState<TrackSport>("Run");
+  const router = useRouter();
+  const { saveLocalActivity } = useLocalData();
+  const [sport, setSport] = useState<TrackSport>("Walk");
   const [isRecording, setIsRecording] = useState(true);
   const [sosActive, setSosActive] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(480);
@@ -157,7 +161,20 @@ export default function LiveTrackScreen(): React.JSX.Element {
           </Pressable>
 
           <Pressable
-            onPress={() => setIsRecording(false)}
+            onPress={() => {
+              setIsRecording(false);
+              saveLocalActivity({
+                sport: sport.toLowerCase() as "walk" | "run" | "trail",
+                distanceM: liveDistanceM,
+                durationSec: elapsedSec,
+                elevationGainM: stats.elevationGainM,
+                steps: liveSteps,
+                coordinates: points.map((pt) => [pt.lng, pt.lat]),
+                roads: ["Session Rd", "Burnham Park Loop"]
+              });
+              setElapsedSec(480);
+              router.replace("/(tabs)/feed");
+            }}
             style={[styles.btn, styles.primaryBtn]}
             accessibilityLabel="Finish Session"
           >
