@@ -3,17 +3,13 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { useRouter } from "expo-router";
 import {
-  ATECH_COLORS,
-  ATECH_SPACING,
   ATECH_TYPOGRAPHY,
   formatDistance,
   formatDuration,
-  formatElevation,
   formatPace
 } from "@atech/shared";
 import {
   Activity,
-  Award,
   ChevronRight,
   Footprints,
   MessageSquare,
@@ -23,8 +19,6 @@ import {
 } from "lucide-react-native";
 import { RouteMiniMap } from "./RouteMiniMap";
 import { useMobileTheme } from "../theme/ThemeContext";
-
-const palette = ATECH_COLORS.dark;
 
 export type PersonalFilter = "All" | "Walks" | "Runs" | "Trails" | "Saved";
 
@@ -172,10 +166,10 @@ export const PERSONAL_ACTIVITIES: PersonalActivityItem[] = [
 
 const FILTERS: PersonalFilter[] = ["All", "Walks", "Runs", "Trails", "Saved"];
 
-function getSportMeta(sport: PersonalActivityItem["sport"]) {
-  if (sport === "walk") return { color: palette.cyan, Icon: Footprints };
-  if (sport === "trail") return { color: palette.amber, Icon: Mountain };
-  return { color: palette.emerald, Icon: Activity };
+function getSportIcon(sport: PersonalActivityItem["sport"]) {
+  if (sport === "walk") return Footprints;
+  if (sport === "trail") return Mountain;
+  return Activity;
 }
 
 export function ActivityFeedList({
@@ -189,6 +183,8 @@ export function ActivityFeedList({
   const { mode, isDark, palette: theme, cardBg, gutterBg, hairline, chipBg } = useMobileTheme();
   const [activeFilter, setActiveFilter] = useState<PersonalFilter>(initialFilter);
   const [kudosGiven, setKudosGiven] = useState<Record<string, boolean>>({});
+
+  const routeColor = isDark ? theme.emerald : "#059669";
 
   const filteredData = useMemo(() => {
     switch (activeFilter) {
@@ -210,56 +206,23 @@ export function ActivityFeedList({
   };
 
   const listHeader = (
-    <View>
+    <View style={[styles.headerContainer, { backgroundColor: cardBg, borderBottomColor: hairline }]}>
       {showPersonalSummary && (
         <Pressable
           onPress={() => router.push("/profile")}
-          style={[
-            styles.snapshotCard,
-            { backgroundColor: cardBg, borderBottomColor: gutterBg }
-          ]}
+          style={[styles.weekStrip, { borderBottomColor: hairline }]}
         >
-          <View style={styles.snapshotHeader}>
-            <Text style={[styles.snapshotTitle, { color: theme.textPrimary }]}>
-              Your Weekly Snapshot
-            </Text>
-            <View style={styles.seeMoreRow}>
-              <Text style={[styles.seeMoreText, { color: theme.emerald }]}>Progress</Text>
-              <ChevronRight color={theme.emerald} size={14} />
-            </View>
-          </View>
-
-          <View style={styles.snapshotMetrics}>
-            <View style={styles.snapCol}>
-              <Text style={[styles.snapLabel, { color: theme.textMuted }]}>Activities</Text>
-              <Text style={[styles.snapValue, { color: theme.textPrimary }]}>6</Text>
-            </View>
-            <View style={styles.snapCol}>
-              <Text style={[styles.snapLabel, { color: theme.textMuted }]}>Time</Text>
-              <Text style={[styles.snapValue, { color: theme.textPrimary }]}>4h 13m</Text>
-            </View>
-            <View style={styles.snapCol}>
-              <Text style={[styles.snapLabel, { color: theme.textMuted }]}>Distance</Text>
-              <Text style={[styles.snapValue, { color: theme.textPrimary }]}>42.7 km</Text>
-            </View>
-          </View>
-
-          <View style={[styles.goalBarTrack, { backgroundColor: hairline }]}>
-            <View style={[styles.goalBarFill, { width: "85%", backgroundColor: theme.emerald }]} />
-          </View>
-          <Text style={[styles.goalCaption, { color: theme.textMuted }]}>
-            42.7 / 50 km weekly goal · 43,450 steps
+          <Text style={[styles.weekStripText, { color: theme.textSecondary }]}>
+            This week{"  "}
+            <Text style={[styles.weekStripStrong, { color: theme.textPrimary }]}>42.7 km</Text>
+            {" · 6 activities · 4h 13m"}
           </Text>
+          <ChevronRight color={theme.textMuted} size={15} />
         </Pressable>
       )}
 
-      {/* Strava Sport Filter Bar */}
-      <View
-        style={[
-          styles.filterBar,
-          { backgroundColor: cardBg, borderBottomColor: gutterBg }
-        ]}
-      >
+      {/* Clean Underline Filter Tabs */}
+      <View style={styles.filterTabs}>
         {FILTERS.map((filter) => {
           const active = filter === activeFilter;
           return (
@@ -267,19 +230,15 @@ export function ActivityFeedList({
               key={filter}
               onPress={() => setActiveFilter(filter)}
               style={[
-                styles.filterPill,
-                {
-                  backgroundColor: active ? theme.emerald : chipBg,
-                  borderWidth: 1,
-                  borderColor: active ? theme.emerald : hairline
-                }
+                styles.filterTab,
+                active && { borderBottomColor: theme.textPrimary, borderBottomWidth: 2 }
               ]}
             >
               <Text
                 style={[
-                  styles.filterText,
-                  { color: active ? (isDark ? "#0F172A" : "#FFFFFF") : theme.textSecondary },
-                  active && { fontWeight: "700" }
+                  styles.filterTabText,
+                  { color: active ? theme.textPrimary : theme.textMuted },
+                  active && { fontWeight: "600" }
                 ]}
               >
                 {filter}
@@ -296,28 +255,27 @@ export function ActivityFeedList({
       <FlashList
         data={filteredData}
         extraData={{ mode, kudosGiven }}
-        estimatedItemSize={365}
+        estimatedItemSize={320}
         showsVerticalScrollIndicator={false}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={listHeader}
         renderItem={({ item }) => {
-          const { color, Icon } = getSportMeta(item.sport);
+          const Icon = getSportIcon(item.sport);
           const liked = Boolean(kudosGiven[item.id]);
           const kudosTotal = item.kudosCount + (liked ? 1 : 0);
 
           return (
-            <View style={[styles.stravaCard, { backgroundColor: cardBg }]}>
-              {/* Clickable top section opens Activity Detail */}
+            <View style={[styles.card, { backgroundColor: cardBg }]}>
               <Pressable
                 onPress={() =>
                   router.push({ pathname: "/activity/[slug]", params: { slug: item.slug } })
                 }
                 style={styles.cardBody}
               >
-                {/* Strava Author Header */}
+                {/* Author Header */}
                 <View style={styles.authorRow}>
-                  <View style={[styles.avatar, { backgroundColor: chipBg, borderColor: hairline }]}>
-                    <Text style={[styles.avatarText, { color: theme.emerald }]}>
+                  <View style={[styles.avatar, { backgroundColor: chipBg }]}>
+                    <Text style={[styles.avatarText, { color: theme.textSecondary }]}>
                       {item.athleteInitials}
                     </Text>
                   </View>
@@ -326,7 +284,7 @@ export function ActivityFeedList({
                       {item.athleteName}
                     </Text>
                     <View style={styles.subMetaRow}>
-                      <Icon color={color} size={12} />
+                      <Icon color={theme.textMuted} size={12} strokeWidth={1.8} />
                       <Text style={[styles.timestamp, { color: theme.textMuted }]}>
                         {item.timestampLabel} · {item.city}
                       </Text>
@@ -334,12 +292,12 @@ export function ActivityFeedList({
                   </View>
                 </View>
 
-                {/* Bold Activity Title */}
+                {/* Activity Title */}
                 <Text style={[styles.activityTitle, { color: theme.textPrimary }]}>
                   {item.title}
                 </Text>
 
-                {/* Strava 3-Column Metrics */}
+                {/* 3-Column Metrics */}
                 <View style={styles.statsRow}>
                   <View style={styles.statCol}>
                     <Text style={[styles.statLabel, { color: theme.textMuted }]}>Distance</Text>
@@ -364,19 +322,9 @@ export function ActivityFeedList({
                     </Text>
                   </View>
                 </View>
-
-                {/* Strava Achievement Strip */}
-                {item.achievementLabel && (
-                  <View style={styles.achievementRow}>
-                    <Award color={theme.amber} size={14} />
-                    <Text style={[styles.achievementText, { color: theme.textSecondary }]}>
-                      {item.achievementLabel}
-                    </Text>
-                  </View>
-                )}
               </Pressable>
 
-              {/* Edge-to-Edge Strava Route Map */}
+              {/* Clean Edge-to-Edge Route Map */}
               <Pressable
                 onPress={() =>
                   router.push({ pathname: "/activity/[slug]", params: { slug: item.slug } })
@@ -384,55 +332,28 @@ export function ActivityFeedList({
               >
                 <RouteMiniMap
                   coordinates={item.coordinates}
-                  strokeColor={color}
-                  height={164}
+                  strokeColor={routeColor}
+                  height={148}
                   fullBleed={true}
-                  roadBadge={`${item.roads[0] ?? item.city} · ${formatElevation(item.elevationGainM)}`}
                 />
               </Pressable>
 
-              {/* Strava Kudos Summary */}
-              <View style={styles.kudosSummaryRow}>
-                <View style={styles.miniAvatars}>
-                  <View
-                    style={[
-                      styles.miniDot,
-                      { backgroundColor: theme.emerald, borderColor: cardBg }
-                    ]}
-                  />
-                  <View
-                    style={[
-                      styles.miniDot,
-                      { backgroundColor: theme.cyan, borderColor: cardBg, marginLeft: -6 }
-                    ]}
-                  />
-                  <View
-                    style={[
-                      styles.miniDot,
-                      { backgroundColor: theme.amber, borderColor: cardBg, marginLeft: -6 }
-                    ]}
-                  />
-                </View>
-                <Text style={[styles.kudosSummaryText, { color: theme.textMuted }]}>
-                  {kudosTotal} kudos · {item.commentsCount} comments
-                </Text>
-              </View>
-
-              {/* Strava 3-Action Footer Bar */}
+              {/* Minimal Action Footer */}
               <View style={[styles.actionBar, { borderTopColor: hairline }]}>
                 <Pressable onPress={() => toggleKudos(item.id)} style={styles.actionBtn}>
                   <ThumbsUp
-                    color={liked ? theme.emerald : theme.textSecondary}
-                    fill={liked ? theme.emerald : "transparent"}
-                    size={17}
+                    color={liked ? routeColor : theme.textMuted}
+                    fill={liked ? routeColor : "transparent"}
+                    size={16}
+                    strokeWidth={1.7}
                   />
                   <Text
                     style={[
                       styles.actionLabel,
-                      { color: liked ? theme.emerald : theme.textSecondary }
+                      { color: liked ? routeColor : theme.textMuted }
                     ]}
                   >
-                    Kudos
+                    {kudosTotal}
                   </Text>
                 </Pressable>
 
@@ -442,8 +363,10 @@ export function ActivityFeedList({
                   }
                   style={styles.actionBtn}
                 >
-                  <MessageSquare color={theme.textSecondary} size={17} />
-                  <Text style={[styles.actionLabel, { color: theme.textSecondary }]}>Comment</Text>
+                  <MessageSquare color={theme.textMuted} size={16} strokeWidth={1.7} />
+                  <Text style={[styles.actionLabel, { color: theme.textMuted }]}>
+                    {item.commentsCount}
+                  </Text>
                 </Pressable>
 
                 <Pressable
@@ -452,8 +375,8 @@ export function ActivityFeedList({
                   }
                   style={styles.actionBtn}
                 >
-                  <Share2 color={theme.textSecondary} size={17} />
-                  <Text style={[styles.actionLabel, { color: theme.textSecondary }]}>Share</Text>
+                  <Share2 color={theme.textMuted} size={16} strokeWidth={1.7} />
+                  <Text style={[styles.actionLabel, { color: theme.textMuted }]}>Share</Text>
                 </Pressable>
               </View>
             </View>
@@ -466,106 +389,47 @@ export function ActivityFeedList({
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    backgroundColor: "#090E1A"
-  },
-  snapshotCard: {
-    backgroundColor: palette.background,
-    paddingHorizontal: ATECH_SPACING.lg,
-    paddingTop: 16,
-    paddingBottom: 14,
-    borderBottomWidth: 8,
-    borderBottomColor: "#090E1A"
-  },
-  snapshotHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 12
-  },
-  snapshotTitle: {
-    color: palette.textPrimary,
-    fontSize: 15,
-    fontWeight: "700"
-  },
-  seeMoreRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 2
-  },
-  seeMoreText: {
-    color: palette.emerald,
-    fontSize: 12,
-    fontWeight: "600"
-  },
-  snapshotMetrics: {
-    flexDirection: "row",
-    marginBottom: 12
-  },
-  snapCol: {
     flex: 1
   },
-  snapLabel: {
-    color: palette.textMuted,
-    fontSize: 11
+  headerContainer: {
+    marginBottom: 8,
+    borderBottomWidth: 1
   },
-  snapValue: {
-    color: palette.textPrimary,
-    fontSize: 18,
-    fontWeight: "700",
-    marginTop: 2,
+  weekStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderBottomWidth: 1
+  },
+  weekStripText: {
+    fontSize: 12,
     ...ATECH_TYPOGRAPHY.tabularNumsNative
   },
-  goalBarTrack: {
-    height: 4,
-    borderRadius: 999,
-    backgroundColor: "rgba(148, 163, 184, 0.14)",
-    overflow: "hidden"
-  },
-  goalBarFill: {
-    height: "100%",
-    borderRadius: 999,
-    backgroundColor: palette.emerald
-  },
-  goalCaption: {
-    color: palette.textMuted,
-    fontSize: 11,
-    marginTop: 6
-  },
-  filterBar: {
-    flexDirection: "row",
-    gap: 8,
-    backgroundColor: palette.background,
-    paddingHorizontal: ATECH_SPACING.lg,
-    paddingVertical: 10,
-    borderBottomWidth: 8,
-    borderBottomColor: "#090E1A"
-  },
-  filterPill: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: "rgba(30, 41, 59, 0.65)"
-  },
-  filterPillActive: {
-    backgroundColor: palette.emerald
-  },
-  filterText: {
-    color: palette.textSecondary,
-    fontSize: 12,
+  weekStripStrong: {
     fontWeight: "600"
   },
-  filterTextActive: {
-    color: palette.background,
-    fontWeight: "700"
+  filterTabs: {
+    flexDirection: "row",
+    paddingHorizontal: 12
   },
-  stravaCard: {
-    backgroundColor: palette.background,
+  filterTab: {
+    paddingHorizontal: 10,
+    paddingVertical: 11,
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent"
+  },
+  filterTabText: {
+    fontSize: 13,
+    fontWeight: "500"
+  },
+  card: {
     marginBottom: 8
   },
   cardBody: {
-    paddingHorizontal: ATECH_SPACING.lg,
-    paddingTop: 16,
+    paddingHorizontal: 16,
+    paddingTop: 14,
     paddingBottom: 14
   },
   authorRow: {
@@ -574,100 +438,57 @@ const styles = StyleSheet.create({
     gap: 10
   },
   avatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: palette.surface,
-    borderWidth: 1,
-    borderColor: "rgba(148, 163, 184, 0.2)",
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: "center",
     justifyContent: "center"
   },
   avatarText: {
-    color: palette.emerald,
-    fontSize: 13,
-    fontWeight: "700"
+    fontSize: 12,
+    fontWeight: "600"
   },
   authorMeta: {
     flex: 1
   },
   authorName: {
-    color: palette.textPrimary,
-    fontSize: 14,
-    fontWeight: "700"
+    fontSize: 13,
+    fontWeight: "600"
   },
   subMetaRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
+    gap: 4,
     marginTop: 2
   },
   timestamp: {
-    color: palette.textMuted,
     fontSize: 11
   },
   activityTitle: {
-    color: palette.textPrimary,
-    fontSize: 18,
-    fontWeight: "700",
-    letterSpacing: -0.3,
-    marginTop: 12
+    fontSize: 16,
+    fontWeight: "600",
+    letterSpacing: -0.2,
+    marginTop: 10
   },
   statsRow: {
     flexDirection: "row",
-    marginTop: 12
+    marginTop: 10
   },
   statCol: {
     flex: 1
   },
   statLabel: {
-    color: palette.textMuted,
     fontSize: 11
   },
   statValue: {
-    color: palette.textPrimary,
-    fontSize: 16,
-    fontWeight: "700",
+    fontSize: 15,
+    fontWeight: "500",
     marginTop: 2,
     ...ATECH_TYPOGRAPHY.tabularNumsNative
   },
-  achievementRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    marginTop: 12
-  },
-  achievementText: {
-    color: palette.textSecondary,
-    fontSize: 12,
-    fontWeight: "500"
-  },
-  kudosSummaryRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: ATECH_SPACING.lg,
-    paddingVertical: 10
-  },
-  miniAvatars: {
-    flexDirection: "row",
-    alignItems: "center"
-  },
-  miniDot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    borderColor: palette.background
-  },
-  kudosSummaryText: {
-    color: palette.textMuted,
-    fontSize: 12
-  },
   actionBar: {
     flexDirection: "row",
-    borderTopWidth: 1,
-    borderTopColor: "rgba(148, 163, 184, 0.10)"
+    borderTopWidth: 1
   },
   actionBtn: {
     flex: 1,
@@ -675,11 +496,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingVertical: 12
+    paddingVertical: 11
   },
   actionLabel: {
-    color: palette.textSecondary,
     fontSize: 12,
-    fontWeight: "600"
+    fontWeight: "500",
+    ...ATECH_TYPOGRAPHY.tabularNumsNative
   }
 });

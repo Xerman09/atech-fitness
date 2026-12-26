@@ -25,7 +25,7 @@ export interface MobileThemeContextValue {
 const ThemeContext = createContext<MobileThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
-  const [mode, setMode] = useState<ThemeMode>("dark");
+  const [mode, setMode] = useState<ThemeMode>("light");
 
   useEffect(() => {
     if (Platform.OS === "web" && typeof window !== "undefined") {
@@ -54,12 +54,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }): Reac
       palette: ATECH_COLORS[mode],
       mapStyleUrl: isDark ? DARK_MAP_STYLE : LIGHT_MAP_STYLE,
       cardBg: isDark ? "#0F172A" : "#FFFFFF",
-      gutterBg: isDark ? "#070B14" : "#E2E8F0",
-      hairline: isDark ? "rgba(148, 163, 184, 0.14)" : "rgba(15, 23, 42, 0.10)",
-      chipBg: isDark ? "#1E293B" : "#F1F5F9",
-      tabBarBg: isDark ? "#0B1120" : "#FFFFFF",
-      webBackdropBg: isDark ? "#050811" : "#E2E8F0",
-      hudOverlayBg: isDark ? "rgba(15, 23, 42, 0.94)" : "rgba(255, 255, 255, 0.95)",
+      gutterBg: isDark ? "#0B1120" : "#F3F4F6",
+      hairline: isDark ? "rgba(148, 163, 184, 0.14)" : "#E5E7EB",
+      chipBg: isDark ? "#1E293B" : "#F3F4F6",
+      tabBarBg: isDark ? "#0F172A" : "#FFFFFF",
+      webBackdropBg: isDark ? "#050811" : "#E5E7EB",
+      hudOverlayBg: isDark ? "rgba(15, 23, 42, 0.94)" : "rgba(255, 255, 255, 0.96)",
       toggleTheme
     };
   }, [mode]);

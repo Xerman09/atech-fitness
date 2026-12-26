@@ -1,6 +1,6 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Ellipse, Line, Path } from "react-native-svg";
+import { StyleSheet, View } from "react-native";
+import Svg, { Circle, Line, Path } from "react-native-svg";
 import { useMobileTheme } from "../theme/ThemeContext";
 
 export interface RouteMiniMapProps {
@@ -33,25 +33,23 @@ function buildSmoothPath(pts: [number, number][]): string {
 export function RouteMiniMap({
   coordinates,
   strokeColor,
-  height = 176,
-  fullBleed = false,
-  roadBadge
+  height = 152,
+  fullBleed = false
 }: RouteMiniMapProps): React.JSX.Element {
   const { isDark, palette, hairline } = useMobileTheme();
-  const activeStroke = strokeColor ?? palette.emerald;
-  const mapBg = isDark ? "#0B1324" : "#EDF2F7";
-  const contourStroke = isDark ? "rgba(148,163,184,0.07)" : "rgba(15,23,42,0.08)";
-  const badgeBg = isDark ? "rgba(15, 23, 42, 0.84)" : "rgba(255, 255, 255, 0.90)";
+  const activeStroke = strokeColor ?? (isDark ? palette.emerald : "#059669");
+  const mapBg = isDark ? "#131B2E" : "#F3F4F6";
+  const gridStroke = isDark ? "rgba(148,163,184,0.08)" : "rgba(15,23,42,0.06)";
 
   const width = 400;
-  const padX = 44;
-  const padY = 28;
+  const padX = 48;
+  const padY = 26;
 
   let mapped: [number, number][] = [
-    [44, height - 30],
+    [48, height - 28],
     [140, 42],
-    [250, 86],
-    [356, 36]
+    [250, 82],
+    [352, 34]
   ];
 
   if (coordinates.length >= 2) {
@@ -84,48 +82,30 @@ export function RouteMiniMap({
       ]}
     >
       <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`}>
-        <Line x1="0" y1={height * 0.25} x2={width} y2={height * 0.42} stroke={contourStroke} strokeWidth="1" />
-        <Line x1="0" y1={height * 0.72} x2={width} y2={height * 0.56} stroke={contourStroke} strokeWidth="1" />
-        <Line x1={width * 0.28} y1="0" x2={width * 0.36} y2={height} stroke={contourStroke} strokeWidth="1" />
-        <Line x1={width * 0.72} y1="0" x2={width * 0.64} y2={height} stroke={contourStroke} strokeWidth="1" />
-
-        <Ellipse cx={width * 0.68} cy={height * 0.52} rx={155} ry={72} fill="none" stroke={contourStroke} strokeWidth="1" />
-        <Ellipse cx={width * 0.68} cy={height * 0.52} rx={102} ry={46} fill="none" stroke={contourStroke} strokeWidth="1" />
+        <Line x1="0" y1={height * 0.32} x2={width} y2={height * 0.44} stroke={gridStroke} strokeWidth="1" />
+        <Line x1="0" y1={height * 0.72} x2={width} y2={height * 0.60} stroke={gridStroke} strokeWidth="1" />
+        <Line x1={width * 0.30} y1="0" x2={width * 0.35} y2={height} stroke={gridStroke} strokeWidth="1" />
+        <Line x1={width * 0.70} y1="0" x2={width * 0.65} y2={height} stroke={gridStroke} strokeWidth="1" />
 
         <Path
           d={smoothD}
           fill="none"
           stroke={activeStroke}
-          strokeOpacity={isDark ? "0.22" : "0.18"}
-          strokeWidth="12"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <Path
-          d={smoothD}
-          fill="none"
-          stroke={activeStroke}
-          strokeWidth="3.2"
+          strokeWidth="2.6"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
 
-        <Circle cx={startPt[0]} cy={startPt[1]} r="5" fill={palette.emerald} stroke="#FFFFFF" strokeWidth="2" />
+        <Circle cx={startPt[0]} cy={startPt[1]} r="4" fill={activeStroke} stroke="#FFFFFF" strokeWidth="1.5" />
         <Circle
           cx={endPt[0]}
           cy={endPt[1]}
-          r="5.5"
+          r="4"
           fill={isDark ? "#0F172A" : "#FFFFFF"}
-          stroke={isDark ? "#F8FAFC" : "#0F172A"}
-          strokeWidth="2.5"
+          stroke={isDark ? "#E2E8F0" : "#111827"}
+          strokeWidth="2"
         />
       </Svg>
-
-      {roadBadge && (
-        <View style={[styles.roadBadge, { backgroundColor: badgeBg, borderColor: hairline }]}>
-          <Text style={[styles.roadBadgeText, { color: palette.textSecondary }]}>{roadBadge}</Text>
-        </View>
-      )}
     </View>
   );
 }
@@ -133,7 +113,7 @@ export function RouteMiniMap({
 const styles = StyleSheet.create({
   container: {
     width: "100%",
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
     overflow: "hidden"
   },
@@ -143,18 +123,5 @@ const styles = StyleSheet.create({
     borderRightWidth: 0,
     borderTopWidth: 1,
     borderBottomWidth: 1
-  },
-  roadBadge: {
-    position: "absolute",
-    left: 12,
-    bottom: 10,
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderWidth: 1
-  },
-  roadBadgeText: {
-    fontSize: 10,
-    fontWeight: "600"
   }
 });

@@ -2,7 +2,7 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import { Clock, Disc, Home, Map, Moon, Share2, Sun, Trophy, User } from "lucide-react-native";
+import { Clock, Disc, Home, Map, Moon, Share2, Sun, User } from "lucide-react-native";
 import { useMobileTheme } from "../../src/theme/ThemeContext";
 
 const TAB_CONFIG: Record<string, { label: string; Icon: typeof Home; isCenterRecord?: boolean }> = {
@@ -14,7 +14,9 @@ const TAB_CONFIG: Record<string, { label: string; Icon: typeof Home; isCenterRec
 };
 
 function StravaTabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element {
-  const { palette, tabBarBg, hairline } = useMobileTheme();
+  const { isDark, palette, tabBarBg, hairline } = useMobileTheme();
+  const activeColor = isDark ? "#F8FAFC" : "#111827";
+  const inactiveColor = isDark ? "#64748B" : "#6B7280";
 
   return (
     <View style={[styles.tabBarOuter, { backgroundColor: tabBarBg, borderTopColor: hairline }]}>
@@ -22,6 +24,7 @@ function StravaTabBar({ state, navigation }: BottomTabBarProps): React.JSX.Eleme
         const focused = state.index === index;
         const cfg = TAB_CONFIG[route.name] ?? { label: route.name, Icon: Home };
         const IconComp = cfg.Icon;
+        const tint = focused ? (cfg.isCenterRecord ? palette.emerald : activeColor) : inactiveColor;
 
         if (cfg.isCenterRecord) {
           return (
@@ -36,27 +39,14 @@ function StravaTabBar({ state, navigation }: BottomTabBarProps): React.JSX.Eleme
               <View
                 style={[
                   styles.recordCircle,
-                  {
-                    borderColor: palette.emerald,
-                    backgroundColor: focused ? palette.emerald : "rgba(16, 185, 129, 0.12)"
-                  }
+                  { borderColor: tint }
                 ]}
               >
-                <View
-                  style={[
-                    styles.recordInnerDot,
-                    { backgroundColor: focused ? "#FFFFFF" : palette.emerald }
-                  ]}
-                />
+                {focused && (
+                  <View style={[styles.recordInnerDot, { backgroundColor: tint }]} />
+                )}
               </View>
-              <Text
-                style={[
-                  styles.tabLabel,
-                  { color: focused ? palette.emerald : palette.textMuted }
-                ]}
-              >
-                {cfg.label}
-              </Text>
+              <Text style={[styles.tabLabel, { color: tint }]}>{cfg.label}</Text>
             </Pressable>
           );
         }
@@ -72,19 +62,8 @@ function StravaTabBar({ state, navigation }: BottomTabBarProps): React.JSX.Eleme
             accessibilityState={{ selected: focused }}
             accessibilityLabel={cfg.label}
           >
-            <IconComp
-              color={focused ? palette.emerald : palette.textMuted}
-              size={21}
-              strokeWidth={focused ? 2.2 : 1.7}
-            />
-            <Text
-              style={[
-                styles.tabLabel,
-                { color: focused ? palette.emerald : palette.textMuted }
-              ]}
-            >
-              {cfg.label}
-            </Text>
+            <IconComp color={tint} size={20} strokeWidth={focused ? 2.1 : 1.6} />
+            <Text style={[styles.tabLabel, { color: tint }]}>{cfg.label}</Text>
           </Pressable>
         );
       })}
@@ -94,60 +73,53 @@ function StravaTabBar({ state, navigation }: BottomTabBarProps): React.JSX.Eleme
 
 export default function TabsLayout(): React.JSX.Element {
   const router = useRouter();
-  const { isDark, palette, hairline, chipBg, toggleTheme } = useMobileTheme();
+  const { isDark, palette, cardBg, hairline, toggleTheme } = useMobileTheme();
 
   return (
     <Tabs
       tabBar={(props) => <StravaTabBar {...props} />}
       screenOptions={{
         headerStyle: {
-          backgroundColor: palette.background,
+          backgroundColor: cardBg,
           borderBottomColor: hairline,
           borderBottomWidth: 1
         },
         headerTitleAlign: "left",
         headerTitleStyle: {
           color: palette.textPrimary,
-          fontSize: 20,
-          fontWeight: "700",
-          letterSpacing: -0.4
+          fontSize: 18,
+          fontWeight: "600",
+          letterSpacing: -0.3
         },
         headerRight: () => (
           <View style={styles.headerActions}>
             <Pressable
               onPress={toggleTheme}
-              style={[styles.iconCircle, { backgroundColor: chipBg, borderColor: hairline }]}
+              style={styles.headerIconBtn}
               accessibilityLabel={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
             >
               {isDark ? (
-                <Sun color={palette.amber} size={15} />
+                <Sun color={palette.textSecondary} size={18} strokeWidth={1.7} />
               ) : (
-                <Moon color={palette.textPrimary} size={15} />
+                <Moon color={palette.textSecondary} size={18} strokeWidth={1.7} />
               )}
             </Pressable>
             <Pressable
               onPress={() => router.push("/profile")}
               style={styles.headerIconBtn}
-              accessibilityLabel="Medals and Challenges"
-            >
-              <Trophy color={palette.amber} size={17} />
-            </Pressable>
-            <Pressable
-              onPress={() => router.push("/profile")}
-              style={[styles.iconCircle, { backgroundColor: chipBg, borderColor: hairline }]}
               accessibilityLabel="Athlete Profile"
             >
-              <User color={palette.textPrimary} size={15} />
+              <User color={palette.textSecondary} size={18} strokeWidth={1.7} />
             </Pressable>
           </View>
         )
       }}
     >
       <Tabs.Screen name="feed" options={{ title: "Home", headerTitle: "Home" }} />
-      <Tabs.Screen name="roads" options={{ title: "Maps", headerTitle: "Maps & Roads" }} />
+      <Tabs.Screen name="roads" options={{ title: "Maps", headerTitle: "Maps" }} />
       <Tabs.Screen name="map" options={{ title: "Record", headerShown: false }} />
-      <Tabs.Screen name="history" options={{ title: "History", headerTitle: "Your Log" }} />
-      <Tabs.Screen name="share" options={{ title: "Share", headerTitle: "Share Studio" }} />
+      <Tabs.Screen name="history" options={{ title: "History", headerTitle: "History" }} />
+      <Tabs.Screen name="share" options={{ title: "Share", headerTitle: "Share" }} />
     </Tabs>
   );
 }
@@ -156,31 +128,22 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginRight: 16
+    gap: 6,
+    marginRight: 12
   },
   headerIconBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  iconCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1,
+    width: 34,
+    height: 34,
     alignItems: "center",
     justifyContent: "center"
   },
   tabBarOuter: {
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "center",
     justifyContent: "space-around",
     borderTopWidth: 1,
     paddingTop: 8,
-    paddingBottom: 11,
+    paddingBottom: 10,
     paddingHorizontal: 6
   },
   tabItem: {
@@ -190,20 +153,20 @@ const styles = StyleSheet.create({
     gap: 4
   },
   recordCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 2,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 1.8,
     alignItems: "center",
     justifyContent: "center"
   },
   recordInnerDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6
+    width: 8,
+    height: 8,
+    borderRadius: 4
   },
   tabLabel: {
     fontSize: 10,
-    fontWeight: "600"
+    fontWeight: "500"
   }
 });
