@@ -13,6 +13,7 @@ import {
 import { Check, Copy, Share2, ShieldCheck } from "lucide-react-native";
 import { BrandMark } from "../../src/components/BrandMark";
 import { RouteMiniMap } from "../../src/components/RouteMiniMap";
+import { useLocalData } from "../../src/store/LocalDataContext";
 import {
   exportCardPng,
   shareCapturedImage,
@@ -26,6 +27,7 @@ type ExportPreset = "overlay_png" | "finisher_9_16" | "feed_4_5" | "replay_mp4";
 
 export default function ShareStudioScreen(): React.JSX.Element {
   const params = useLocalSearchParams<{ slug?: string }>();
+  const { recordShareEvent } = useLocalData();
   const slug = typeof params.slug === "string" && params.slug.length > 0 ? params.slug : "baguio-21k";
   const publicUrl = `https://atechfitness.app/run/${slug}`;
 
@@ -43,18 +45,22 @@ export default function ShareStudioScreen(): React.JSX.Element {
     try {
       if (channel === "web") {
         await sharePublicRunLink(publicUrl, "Baguio Virtual 21K — ATECH Fitness");
-        setStatusMessage("Public zero-login link ready to share.");
+        recordShareEvent("activity");
+        setStatusMessage("Public zero-login link ready to share (+share logged).");
         return;
       }
       if (preset === "replay_mp4") {
-        setStatusMessage("Queued 15s Route Replay MP4 render job.");
+        recordShareEvent("story");
+        setStatusMessage("Queued 15s Route Replay MP4 render job (+story share logged).");
         return;
       }
       const uri = await exportCardPng(cardRef, isTransparent);
       await shareCapturedImage(uri, `Share to ${channel.toUpperCase()}`);
-      setStatusMessage(`Exported ${isTransparent ? "transparent PNG" : "finisher card"}.`);
+      recordShareEvent(preset === "overlay_png" || preset === "finisher_9_16" ? "story" : "activity");
+      setStatusMessage(`Exported ${isTransparent ? "transparent PNG" : "finisher card"} (+share logged).`);
     } catch {
-      setStatusMessage("Share asset prepared.");
+      recordShareEvent("activity");
+      setStatusMessage("Share asset prepared (+share logged).");
     }
   };
 

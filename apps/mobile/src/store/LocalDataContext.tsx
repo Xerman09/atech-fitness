@@ -1,5 +1,13 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { Platform } from "react-native";
+import {
+  DEFAULT_ENGAGEMENT,
+  evaluateAllBadges,
+  type AthleteBadge,
+  type LocalEngagementStats
+} from "../gamification/badges";
+
+export type { AthleteBadge, LocalEngagementStats };
 
 export type ActivitySport = "walk" | "run" | "trail";
 export type SyncStatus = "local" | "synced";
@@ -80,6 +88,7 @@ export interface ConnectAccountInput {
 interface PersistedLocalStore {
   profile: LocalProfile;
   goals: LocalGoals;
+  engagement: LocalEngagementStats;
   activities: LocalActivityItem[];
   cloudAccount: CloudAccount | null;
 }
@@ -98,6 +107,7 @@ const DEFAULT_STORE: PersistedLocalStore = {
     city: "Local Device"
   },
   goals: DEFAULT_GOALS,
+  engagement: DEFAULT_ENGAGEMENT,
   activities: [],
   cloudAccount: null
 };
@@ -128,15 +138,6 @@ function defaultTitleForSport(sport: ActivitySport, date: Date): string {
 export interface WeekSparkDay {
   day: string;
   pct: number;
-}
-
-export interface AthleteBadge {
-  id: string;
-  title: string;
-  requirement: string;
-  xpBonus: number;
-  unlocked: boolean;
-  icon: "footprints" | "flame" | "award" | "mountain" | "target" | "trophy";
 }
 
 export interface GamificationStats {
@@ -206,9 +207,11 @@ export interface LocalDataContextValue {
   dailyStepsProgressPct: number;
   weeklySpark: WeekSparkDay[];
   gamification: GamificationStats;
+  engagement: LocalEngagementStats;
   saveLocalActivity: (input: NewActivityInput) => LocalActivityItem;
   updateLocalProfile: (patch: Partial<LocalProfile>) => void;
   updateLocalGoals: (patch: Partial<LocalGoals>) => void;
+  recordShareEvent: (kind: "activity" | "story" | "badge" | "invite") => void;
   toggleSavedActivity: (id: string) => void;
   connectAndSyncAccount: (input: ConnectAccountInput) => Promise<{ syncedCount: number }>;
   syncPendingActivities: () => Promise<number>;
@@ -238,6 +241,10 @@ export function LocalDataProvider({
               weeklyDistanceKm: parsed.goals?.weeklyDistanceKm ?? DEFAULT_GOALS.weeklyDistanceKm,
               dailySteps: parsed.goals?.dailySteps ?? DEFAULT_GOALS.dailySteps,
               weeklyActivities: parsed.goals?.weeklyActivities ?? DEFAULT_GOALS.weeklyActivities
+            },
+            engagement: {
+              ...DEFAULT_ENGAGEMENT,
+              ...(parsed.engagement ?? {})
             },
             activities: Array.isArray(parsed.activities) ? parsed.activities : [],
             cloudAccount: parsed.cloudAccount ?? null
@@ -342,6 +349,22 @@ export function LocalDataProvider({
           patch.weeklyActivities !== undefined && patch.weeklyActivities > 0
             ? Math.round(patch.weeklyActivities)
             : prev.goals.weeklyActivities
+      }
+    }));
+  };
+
+  const recordShareEvent = (kind: "activity" | "story" | "badge" | "invite") => {
+    setStore((prev) => ({
+      ...prev,
+      engagement: {
+        ...prev.engagement,
+        sharesCount: prev.engagement.sharesCount + 1,
+        storySharesCount:
+          prev.engagement.storySharesCount + (kind === "story" ? 1 : 0),
+        badgeSharesCount:
+          prev.engagement.badgeSharesCount + (kind === "badge" ? 1 : 0),
+        invitesCount:
+          prev.engagement.invitesCount + (kind === "invite" ? 1 : 0)
       }
     }));
   };
@@ -518,61 +541,17 @@ export function LocalDataProvider({
       Math.round((todaySteps / Math.max(store.goals.dailySteps, 1)) * 100)
     );
 
-    // Gamification: live XP, Level, Streak, and Milestone Badges from real local activities
-    const lifetimeDistM = store.activities.reduce((sum, a) => sum + a.distanceM, 0);
-    const lifetimeElevM = store.activities.reduce((sum, a) => sum + a.elevationGainM, 0);
+    // Gamification: live XP, Level, Streak, and all 35 Collectible Badges
     const streakDays = computeStreakDays(store.activities);
-
-    const badges: AthleteBadge[] = [
-      {
-        id: "first-stride",
-        title: "First Stride",
-        requirement: "Complete 1 activity",
-        xpBonus: 100,
-        unlocked: store.activities.length >= 1,
-        icon: "footprints"
-      },
-      {
-        id: "5k-club",
-        title: "5K Club",
-        requirement: "Log 5 km total",
-        xpBonus: 150,
-        unlocked: lifetimeDistM >= 5000,
-        icon: "award"
-      },
-      {
-        id: "10k-finisher",
-        title: "10K Finisher",
-        requirement: "Log 10 km total",
-        xpBonus: 250,
-        unlocked: lifetimeDistM >= 10000,
-        icon: "trophy"
-      },
-      {
-        id: "step-crusher",
-        title: "Step Crusher",
-        requirement: `Hit ${store.goals.dailySteps.toLocaleString()} steps/day`,
-        xpBonus: 150,
-        unlocked: todaySteps >= store.goals.dailySteps,
-        icon: "flame"
-      },
-      {
-        id: "hill-climber",
-        title: "Hill Climber",
-        requirement: "Climb 100m total",
-        xpBonus: 150,
-        unlocked: lifetimeElevM >= 100,
-        icon: "mountain"
-      },
-      {
-        id: "weekly-goal",
-        title: "Goal Finisher",
-        requirement: `Hit ${store.goals.weeklyDistanceKm} km/wk`,
-        xpBonus: 300,
-        unlocked: weeklyDistanceProgressPct >= 100,
-        icon: "target"
-      }
-    ];
+    const badges = evaluateAllBadges({
+      activities: store.activities,
+      goals: store.goals,
+      cloudAccount: store.cloudAccount,
+      todaySteps,
+      weeklyDistanceProgressPct,
+      streakDays,
+      engagement: store.engagement
+    });
 
     const activityXp = store.activities.reduce((sum, a) => sum + calculateActivityXp(a), 0);
     const badgeXp = badges.reduce((sum, b) => sum + (b.unlocked ? b.xpBonus : 0), 0);
@@ -598,6 +577,7 @@ export function LocalDataProvider({
       profile: store.profile,
       profileInitials: getInitials(store.profile.displayName),
       goals: store.goals,
+      engagement: store.engagement,
       activities: store.activities,
       cloudAccount: store.cloudAccount,
       unsyncedCount: store.activities.filter((a) => a.syncStatus === "local").length,
@@ -612,6 +592,7 @@ export function LocalDataProvider({
       saveLocalActivity,
       updateLocalProfile,
       updateLocalGoals,
+      recordShareEvent,
       toggleSavedActivity,
       connectAndSyncAccount,
       syncPendingActivities,

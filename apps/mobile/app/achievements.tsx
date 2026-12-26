@@ -1,43 +1,28 @@
-import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useMemo, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
 import { ATECH_SPACING, ATECH_TYPOGRAPHY } from "@atech/shared";
-import {
-  Award,
-  Flame,
-  Footprints,
-  Lock,
-  Mountain,
-  Target,
-  Trophy,
-  Zap
-} from "lucide-react-native";
-import { useLocalData, type AthleteBadge } from "../src/store/LocalDataContext";
+import { Flame, Share2, Zap } from "lucide-react-native";
+import { BadgeEmblem } from "../src/components/BadgeEmblem";
+import type { BadgeCategory } from "../src/gamification/badges";
+import { useLocalData } from "../src/store/LocalDataContext";
 import { useMobileTheme } from "../src/theme/ThemeContext";
 
-function BadgeIcon({
-  icon,
-  color
-}: {
-  icon: AthleteBadge["icon"];
-  color: string;
-}): React.JSX.Element {
-  switch (icon) {
-    case "flame":
-      return <Flame color={color} size={18} strokeWidth={1.8} />;
-    case "award":
-      return <Award color={color} size={18} strokeWidth={1.8} />;
-    case "mountain":
-      return <Mountain color={color} size={18} strokeWidth={1.8} />;
-    case "target":
-      return <Target color={color} size={18} strokeWidth={1.8} />;
-    case "trophy":
-      return <Trophy color={color} size={18} strokeWidth={1.8} />;
-    default:
-      return <Footprints color={color} size={18} strokeWidth={1.8} />;
-  }
-}
+type FilterCat = "all" | BadgeCategory;
+
+const CATEGORIES: { key: FilterCat; label: string }[] = [
+  { key: "all", label: "All (35)" },
+  { key: "milestones", label: "Milestones" },
+  { key: "distance", label: "Distance" },
+  { key: "streaks", label: "Streaks" },
+  { key: "elevation", label: "Elevation" },
+  { key: "explorer", label: "Explorer" },
+  { key: "speed", label: "Speed" },
+  { key: "share", label: "Share" }
+];
 
 export default function AchievementsModalScreen(): React.JSX.Element {
+  const router = useRouter();
   const { isDark, palette, cardBg, chipBg, hairline } = useMobileTheme();
   const {
     goals,
@@ -46,15 +31,23 @@ export default function AchievementsModalScreen(): React.JSX.Element {
     todaySteps,
     weeklyDistanceProgressPct,
     dailyStepsProgressPct,
-    gamification
+    gamification,
+    recordShareEvent
   } = useLocalData();
 
+  const [activeCat, setActiveCat] = useState<FilterCat>("all");
   const accent = isDark ? palette.emerald : "#059669";
   const amber = isDark ? palette.amber : "#D97706";
+
   const sessionsPct = Math.min(
     100,
     Math.round((weeklyActivitiesCount / Math.max(goals.weeklyActivities, 1)) * 100)
   );
+
+  const filteredBadges = useMemo(() => {
+    if (activeCat === "all") return gamification.badges;
+    return gamification.badges.filter((b) => b.category === activeCat);
+  }, [activeCat, gamification.badges]);
 
   const quests = [
     {
@@ -84,6 +77,7 @@ export default function AchievementsModalScreen(): React.JSX.Element {
     <ScrollView
       style={[styles.screen, { backgroundColor: cardBg }]}
       contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
     >
       {/* Level & XP Hero Card */}
       <View style={[styles.levelCard, { backgroundColor: chipBg, borderColor: hairline }]}>
@@ -97,7 +91,7 @@ export default function AchievementsModalScreen(): React.JSX.Element {
           <View style={[styles.streakPill, { backgroundColor: cardBg, borderColor: hairline }]}>
             <Flame color={amber} size={14} strokeWidth={2} />
             <Text style={[styles.streakText, { color: palette.textPrimary }]}>
-              {gamification.streakDays}d streak
+              {gamification.streakDays}d
             </Text>
           </View>
         </View>
@@ -157,51 +151,117 @@ export default function AchievementsModalScreen(): React.JSX.Element {
         </View>
       </View>
 
-      {/* Milestone Badges Grid */}
+      {/* 35 Collectible Badges Vault */}
       <View style={[styles.section, { borderBottomWidth: 0 }]}>
         <View style={styles.badgeHeader}>
           <Text style={[styles.sectionTitle, { color: palette.textPrimary, marginBottom: 0 }]}>
-            Milestone Badges
+            Badge Vault
           </Text>
           <Text style={[styles.badgeCount, { color: palette.textMuted }]}>
             {gamification.unlockedBadgesCount} / {gamification.badges.length} unlocked
           </Text>
         </View>
 
+        {/* Horizontal Category Tabs */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.catScroll}
+          style={[styles.catWrap, { borderBottomColor: hairline }]}
+        >
+          {CATEGORIES.map((cat) => {
+            const active = activeCat === cat.key;
+            return (
+              <Pressable
+                key={cat.key}
+                onPress={() => setActiveCat(cat.key)}
+                style={[
+                  styles.catTab,
+                  active && { borderBottomColor: palette.textPrimary, borderBottomWidth: 2 }
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.catTabText,
+                    { color: active ? palette.textPrimary : palette.textMuted },
+                    active && { fontWeight: "600" }
+                  ]}
+                >
+                  {cat.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
         <View style={styles.badgeGrid}>
-          {gamification.badges.map((badge) => (
+          {filteredBadges.map((badge) => (
             <View
               key={badge.id}
               style={[
                 styles.badgeTile,
                 {
                   backgroundColor: chipBg,
-                  borderColor: badge.unlocked ? accent : hairline,
-                  opacity: badge.unlocked ? 1 : 0.62
+                  borderColor: badge.unlocked ? accent : hairline
                 }
               ]}
             >
-              <View style={styles.badgeTopRow}>
-                <View
+              <View style={styles.badgeMetaTop}>
+                <Text style={[styles.tierLabel, { color: palette.textMuted }]}>
+                  {badge.tier.toUpperCase()}
+                </Text>
+                <Text
                   style={[
-                    styles.badgeIconCircle,
-                    { backgroundColor: cardBg, borderColor: hairline }
+                    styles.badgeXp,
+                    { color: badge.unlocked ? accent : palette.textMuted }
                   ]}
                 >
-                  {badge.unlocked ? (
-                    <BadgeIcon icon={badge.icon} color={accent} />
-                  ) : (
-                    <Lock color={palette.textMuted} size={15} />
-                  )}
-                </View>
-                <Text style={[styles.badgeXp, { color: badge.unlocked ? accent : palette.textMuted }]}>
                   +{badge.xpBonus} XP
                 </Text>
               </View>
-              <Text style={[styles.badgeTitle, { color: palette.textPrimary }]}>{badge.title}</Text>
-              <Text style={[styles.badgeReq, { color: palette.textMuted }]}>
-                {badge.unlocked ? "Unlocked" : badge.requirement}
+
+              <View style={styles.emblemCenter}>
+                <BadgeEmblem
+                  tier={badge.tier}
+                  motif={badge.motif}
+                  unlocked={badge.unlocked}
+                  size={68}
+                />
+              </View>
+
+              <Text style={[styles.badgeTitle, { color: palette.textPrimary }]} numberOfLines={1}>
+                {badge.title}
               </Text>
+              <Text style={[styles.badgeReq, { color: palette.textMuted }]} numberOfLines={1}>
+                {badge.requirement}
+              </Text>
+
+              {badge.unlocked ? (
+                <Pressable
+                  onPress={() => {
+                    recordShareEvent("badge");
+                    router.push({ pathname: "/(tabs)/share", params: { badge: badge.title } });
+                  }}
+                  style={[styles.shareBadgeBtn, { borderColor: hairline, backgroundColor: cardBg }]}
+                >
+                  <Share2 color={accent} size={11} />
+                  <Text style={[styles.shareBadgeText, { color: accent }]}>Share Badge</Text>
+                </Pressable>
+              ) : (
+                <View style={styles.progressWrap}>
+                  <View style={[styles.miniTrack, { backgroundColor: hairline }]}>
+                    <View
+                      style={[
+                        styles.miniFill,
+                        { width: `${Math.max(badge.progressPct, 3)}%`, backgroundColor: accent }
+                      ]}
+                    />
+                  </View>
+                  <Text style={[styles.progressLabel, { color: palette.textMuted }]}>
+                    {badge.progressText}
+                  </Text>
+                </View>
+              )}
             </View>
           ))}
         </View>
@@ -217,7 +277,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: ATECH_SPACING.lg,
     paddingVertical: 20,
-    paddingBottom: 36
+    paddingBottom: 40
   },
   levelCard: {
     borderRadius: 14,
@@ -326,11 +386,28 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 12
+    marginBottom: 10
   },
   badgeCount: {
     fontSize: 12,
     ...ATECH_TYPOGRAPHY.tabularNumsNative
+  },
+  catWrap: {
+    borderBottomWidth: 1,
+    marginBottom: 14
+  },
+  catScroll: {
+    gap: 6
+  },
+  catTab: {
+    paddingHorizontal: 8,
+    paddingVertical: 9,
+    borderBottomWidth: 2,
+    borderBottomColor: "transparent"
+  },
+  catTabText: {
+    fontSize: 12,
+    fontWeight: "500"
   },
   badgeGrid: {
     flexDirection: "row",
@@ -339,35 +416,74 @@ const styles = StyleSheet.create({
   },
   badgeTile: {
     width: "48%",
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
-    padding: 13
+    padding: 12,
+    alignItems: "center"
   },
-  badgeTopRow: {
+  badgeMetaTop: {
+    width: "100%",
     flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 10
+    alignItems: "center"
   },
-  badgeIconCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center"
+  tierLabel: {
+    fontSize: 9,
+    fontWeight: "700",
+    letterSpacing: 0.6
   },
   badgeXp: {
     fontSize: 10,
     fontWeight: "600",
     ...ATECH_TYPOGRAPHY.tabularNumsNative
   },
+  emblemCenter: {
+    marginVertical: 10,
+    alignItems: "center",
+    justifyContent: "center"
+  },
   badgeTitle: {
     fontSize: 13,
-    fontWeight: "600"
+    fontWeight: "600",
+    textAlign: "center"
   },
   badgeReq: {
     fontSize: 11,
-    marginTop: 2
+    marginTop: 2,
+    textAlign: "center"
+  },
+  shareBadgeBtn: {
+    marginTop: 10,
+    height: 28,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5
+  },
+  shareBadgeText: {
+    fontSize: 11,
+    fontWeight: "600"
+  },
+  progressWrap: {
+    width: "100%",
+    marginTop: 10,
+    gap: 4
+  },
+  miniTrack: {
+    height: 3,
+    borderRadius: 999,
+    overflow: "hidden"
+  },
+  miniFill: {
+    height: "100%",
+    borderRadius: 999
+  },
+  progressLabel: {
+    fontSize: 10,
+    textAlign: "center",
+    ...ATECH_TYPOGRAPHY.tabularNumsNative
   }
 });
