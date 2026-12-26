@@ -18,6 +18,9 @@
         "backgroundColor": "#0F172A"
       }
     },
-    "plugins": ["expo-router"]
+    "plugins": [
+      "expo-router",
+      "@maplibre/maplibre-react-native"
+    ]
   }
 }
