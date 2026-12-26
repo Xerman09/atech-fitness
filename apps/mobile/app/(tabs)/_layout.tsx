@@ -57,8 +57,8 @@ export default function TabsLayout(): React.JSX.Element {
       <Tabs.Screen
         name="feed"
         options={{
-          title: "Feed",
-          headerTitle: "Activity",
+          title: "Home",
+          headerTitle: "Your Activity",
           tabBarIcon: ({ color }) => <Activity color={color} size={20} strokeWidth={2} />
         }}
       />
