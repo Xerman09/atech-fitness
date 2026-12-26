@@ -35,6 +35,13 @@ export default function RootLayout(): React.JSX.Element {
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen
+        name="activity/[slug]"
+        options={{
+          title: "Activity Detail",
+          headerBackTitle: "Back"
+        }}
+      />
+      <Stack.Screen
         name="profile"
         options={{
           title: "Athlete Profile",

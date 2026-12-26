@@ -17,45 +17,92 @@ import { speakKilometerSplit } from "../../src/audio/speech-cues";
 
 const palette = ATECH_COLORS.dark;
 
-// Authentic Baguio City Session Rd -> Burnham Park -> Leonard Wood curve
-const BAGUIO_LIVE_TRACK: GpsPoint[] = [
-  { lat: 16.4136, lng: 120.5964, altitudeM: 1470, speedMps: 3.0, timestampMs: Date.now() - 480000 },
-  { lat: 16.4126, lng: 120.5973, altitudeM: 1478, speedMps: 3.1, timestampMs: Date.now() - 420000 },
-  { lat: 16.4114, lng: 120.5983, altitudeM: 1488, speedMps: 3.1, timestampMs: Date.now() - 360000 },
-  { lat: 16.4102, lng: 120.5994, altitudeM: 1495, speedMps: 3.2, timestampMs: Date.now() - 300000 },
-  { lat: 16.4096, lng: 120.5968, altitudeM: 1492, speedMps: 3.2, timestampMs: Date.now() - 240000 },
-  { lat: 16.4106, lng: 120.5949, altitudeM: 1498, speedMps: 3.1, timestampMs: Date.now() - 180000 },
-  { lat: 16.4119, lng: 120.5934, altitudeM: 1506, speedMps: 3.0, timestampMs: Date.now() - 120000 },
-  { lat: 16.4131, lng: 120.5923, altitudeM: 1515, speedMps: 3.1, timestampMs: Date.now() - 60000 },
-  { lat: 16.4141, lng: 120.5942, altitudeM: 1524, speedMps: 3.2, timestampMs: Date.now() }
+type TrackSport = "Walk" | "Run" | "Trail";
+
+const BAGUIO_WAYPOINTS: [number, number, number][] = [
+  [120.5964, 16.4136, 1470],
+  [120.5973, 16.4126, 1478],
+  [120.5983, 16.4114, 1488],
+  [120.5994, 16.4102, 1495],
+  [120.5968, 16.4096, 1492],
+  [120.5949, 16.4106, 1498],
+  [120.5934, 16.4119, 1506],
+  [120.5923, 16.4131, 1515],
+  [120.5942, 16.4141, 1524],
+  [120.596, 16.4134, 1528],
+  [120.5982, 16.4128, 1534],
+  [120.6005, 16.4118, 1542]
 ];
 
 export default function LiveTrackScreen(): React.JSX.Element {
-  const [points] = useState<GpsPoint[]>(BAGUIO_LIVE_TRACK);
-  const [isPaused, setIsPaused] = useState(false);
+  const [sport, setSport] = useState<TrackSport>("Run");
+  const [isRecording, setIsRecording] = useState(true);
   const [sosActive, setSosActive] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(480);
+  const [waypointCount, setWaypointCount] = useState(8);
   const lastAnnouncedKmRef = useRef<number>(0);
 
-  const stats = useMemo(() => computeRouteStats(points), [points]);
+  const points: GpsPoint[] = useMemo(() => {
+    const slice = BAGUIO_WAYPOINTS.slice(0, waypointCount);
+    const now = Date.now();
+    return slice.map(([lng, lat, alt], idx) => ({
+      lat,
+      lng,
+      altitudeM: alt,
+      speedMps: sport === "Walk" ? 1.5 : 3.1,
+      timestampMs: now - (slice.length - 1 - idx) * 60000
+    }));
+  }, [waypointCount, sport]);
 
   useEffect(() => {
-    const completedKm = Math.floor(stats.distanceM / 1000);
+    if (!isRecording) return;
+    const timer = setInterval(() => {
+      setElapsedSec((s) => s + 1);
+      setWaypointCount((c) => (c < BAGUIO_WAYPOINTS.length ? c : c));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [isRecording]);
+
+  const stats = useMemo(() => computeRouteStats(points), [points]);
+  const liveDistanceM = stats.distanceM + (elapsedSec - 480) * (sport === "Walk" ? 1.4 : 3.0);
+  const livePaceSecKm = liveDistanceM > 10 ? elapsedSec / (liveDistanceM / 1000) : 0;
+  const liveSteps = Math.round(liveDistanceM * (sport === "Walk" ? 1.32 : 1.06));
+
+  useEffect(() => {
+    const completedKm = Math.floor(liveDistanceM / 1000);
     if (completedKm > lastAnnouncedKmRef.current) {
       lastAnnouncedKmRef.current = completedKm;
-      speakKilometerSplit(completedKm, stats.avgPaceSecKm);
+      speakKilometerSplit(completedKm, livePaceSecKm);
     }
-  }, [stats.distanceM, stats.avgPaceSecKm]);
+  }, [liveDistanceM, livePaceSecKm]);
 
   return (
     <View style={styles.container}>
-      <LiveVectorMap points={points} followUser={!isPaused} zoomLevel={15.1} />
+      <LiveVectorMap points={points} followUser={isRecording} zoomLevel={15.1} />
 
-      {/* Minimal Floating Top Road Pill */}
+      {/* Top Floating Road & Sport Switcher */}
       <View style={styles.topBar}>
         <View style={styles.roadPill}>
           <Radio color={palette.emerald} size={13} />
           <Text style={styles.roadPillText}>Session Rd, Baguio</Text>
-          <View style={styles.gpsDot} />
+          <View style={[styles.gpsDot, !isRecording && { backgroundColor: palette.amber }]} />
+        </View>
+
+        <View style={styles.sportRow}>
+          {(["Walk", "Run", "Trail"] as const).map((item) => {
+            const active = sport === item;
+            return (
+              <Pressable
+                key={item}
+                onPress={() => setSport(item)}
+                style={[styles.sportChip, active && styles.sportChipActive]}
+              >
+                <Text style={[styles.sportChipText, active && styles.sportChipTextActive]}>
+                  {item}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       </View>
 
@@ -63,28 +110,30 @@ export default function LiveTrackScreen(): React.JSX.Element {
       <View style={styles.hudSheet}>
         <View style={styles.heroRow}>
           <View>
-            <Text style={styles.heroLabel}>DISTANCE</Text>
+            <Text style={styles.heroLabel}>{sport.toUpperCase()} DISTANCE</Text>
             <View style={styles.heroValueRow}>
-              <Text style={styles.heroValue}>{formatDistance(stats.distanceM, false)}</Text>
+              <Text style={styles.heroValue}>{formatDistance(liveDistanceM, false)}</Text>
               <Text style={styles.heroUnit}>km</Text>
             </View>
           </View>
           <View style={styles.statusChip}>
-            <Text style={[styles.statusChipText, isPaused && { color: palette.amber }]}>
-              {isPaused ? "Paused" : "GPS Locked"}
+            <Text style={[styles.statusChipText, !isRecording && { color: palette.amber }]}>
+              {isRecording ? "Live 1Hz" : "Paused"}
             </Text>
           </View>
         </View>
 
         <View style={styles.subMetrics}>
           <View style={styles.subCell}>
-            <Text style={styles.subLabel}>Pace</Text>
-            <Text style={styles.subValue}>{formatPace(stats.avgPaceSecKm, false)}</Text>
+            <Text style={styles.subLabel}>{sport === "Walk" ? "Steps" : "Pace"}</Text>
+            <Text style={styles.subValue}>
+              {sport === "Walk" ? liveSteps.toLocaleString() : formatPace(livePaceSecKm, false)}
+            </Text>
           </View>
           <View style={styles.divider} />
           <View style={styles.subCell}>
             <Text style={styles.subLabel}>Elapsed</Text>
-            <Text style={styles.subValue}>{formatDuration(stats.durationSec)}</Text>
+            <Text style={styles.subValue}>{formatDuration(elapsedSec)}</Text>
           </View>
           <View style={styles.divider} />
           <View style={styles.subCell}>
@@ -95,22 +144,22 @@ export default function LiveTrackScreen(): React.JSX.Element {
 
         <View style={styles.controlsRow}>
           <Pressable
-            onPress={() => setIsPaused((v) => !v)}
+            onPress={() => setIsRecording((v) => !v)}
             style={[styles.btn, styles.secondaryBtn]}
-            accessibilityLabel={isPaused ? "Resume Run" : "Pause Run"}
+            accessibilityLabel={isRecording ? "Pause Session" : "Resume Session"}
           >
-            {isPaused ? (
-              <Play color={palette.textPrimary} size={17} />
-            ) : (
+            {isRecording ? (
               <Pause color={palette.textPrimary} size={17} />
+            ) : (
+              <Play color={palette.textPrimary} size={17} />
             )}
-            <Text style={styles.secondaryBtnText}>{isPaused ? "Resume" : "Pause"}</Text>
+            <Text style={styles.secondaryBtnText}>{isRecording ? "Pause" : "Resume"}</Text>
           </Pressable>
 
           <Pressable
-            onPress={() => setIsPaused(true)}
+            onPress={() => setIsRecording(false)}
             style={[styles.btn, styles.primaryBtn]}
-            accessibilityLabel="Finish Run"
+            accessibilityLabel="Finish Session"
           >
             <Check color={palette.background} size={17} strokeWidth={2.5} />
             <Text style={styles.primaryBtnText}>Finish</Text>
@@ -139,13 +188,14 @@ const styles = StyleSheet.create({
     top: 16,
     left: 16,
     right: 16,
-    alignItems: "center"
+    alignItems: "center",
+    gap: 8
   },
   roadPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "rgba(15, 23, 42, 0.88)",
+    backgroundColor: "rgba(15, 23, 42, 0.90)",
     borderWidth: 1,
     borderColor: "rgba(148, 163, 184, 0.18)",
     borderRadius: 999,
@@ -163,12 +213,37 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: palette.emerald
   },
+  sportRow: {
+    flexDirection: "row",
+    backgroundColor: "rgba(15, 23, 42, 0.85)",
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "rgba(148, 163, 184, 0.14)",
+    padding: 3,
+    gap: 2
+  },
+  sportChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 5,
+    borderRadius: 999
+  },
+  sportChipActive: {
+    backgroundColor: palette.surface
+  },
+  sportChipText: {
+    color: palette.textMuted,
+    fontSize: 11,
+    fontWeight: "600"
+  },
+  sportChipTextActive: {
+    color: palette.textPrimary
+  },
   hudSheet: {
     position: "absolute",
     left: 14,
     right: 14,
     bottom: 14,
-    backgroundColor: "rgba(15, 23, 42, 0.94)",
+    backgroundColor: "rgba(15, 23, 42, 0.95)",
     borderRadius: 24,
     borderWidth: 1,
     borderColor: "rgba(148, 163, 184, 0.14)",

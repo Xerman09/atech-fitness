@@ -12,7 +12,7 @@ import {
   formatElevation,
   formatPace
 } from "@atech/shared";
-import { Activity, ArrowUpRight, Footprints, Mountain, Play } from "lucide-react-native";
+import { Activity, ArrowUpRight, Footprints, Mountain, Play, Thermometer } from "lucide-react-native";
 import { RouteMiniMap } from "./RouteMiniMap";
 
 const palette = ATECH_COLORS.dark;
@@ -242,9 +242,12 @@ export function ActivityFeedList({
                 </Pressable>
               ))}
             </View>
-            <Text style={styles.dayCallout}>
-              {selectedDay.day} · {selectedDay.label}
-            </Text>
+            <View style={styles.weatherPill}>
+              <Thermometer color={palette.emerald} size={12} />
+              <Text style={styles.dayCallout}>
+                19°C · {selectedDay.day} {selectedDay.label}
+              </Text>
+            </View>
           </View>
 
           {/* Hero Volume + Goal Ring */}
@@ -366,7 +369,12 @@ export function ActivityFeedList({
           const extraCount = Math.max(0, item.roads.length - visibleRoads.length);
 
           return (
-            <View style={styles.entry}>
+            <Pressable
+              onPress={() =>
+                router.push({ pathname: "/activity/[slug]", params: { slug: item.slug } })
+              }
+              style={({ pressed }) => [styles.entry, pressed && { opacity: 0.86 }]}
+            >
               <View style={styles.metaRow}>
                 <View style={styles.sportIconWrap}>
                   <Icon color={color} size={15} />
@@ -431,7 +439,7 @@ export function ActivityFeedList({
 
                 <Text style={styles.elevInline}>{formatElevation(item.elevationGainM)}</Text>
               </View>
-            </View>
+            </Pressable>
           );
         }}
       />
@@ -478,6 +486,15 @@ const styles = StyleSheet.create({
   },
   periodTextActive: {
     color: palette.textPrimary
+  },
+  weatherPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: "rgba(30, 41, 59, 0.55)",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4
   },
   dayCallout: {
     color: palette.textSecondary,
