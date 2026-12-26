@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { Clock, Disc, Home, Map, Moon, Share2, Sun, User } from "lucide-react-native";
+import { BrandMark } from "../../src/components/BrandMark";
 import { useMobileTheme } from "../../src/theme/ThemeContext";
 
 const TAB_CONFIG: Record<string, { label: string; Icon: typeof Home; isCenterRecord?: boolean }> = {
@@ -115,7 +116,18 @@ export default function TabsLayout(): React.JSX.Element {
         )
       }}
     >
-      <Tabs.Screen name="feed" options={{ title: "Home", headerTitle: "Home" }} />
+      <Tabs.Screen
+        name="feed"
+        options={{
+          title: "Home",
+          headerTitle: () => (
+            <View style={styles.brandHeaderRow}>
+              <BrandMark size={26} />
+              <Text style={[styles.brandHeaderTitle, { color: palette.textPrimary }]}>Home</Text>
+            </View>
+          )
+        }}
+      />
       <Tabs.Screen name="roads" options={{ title: "Maps", headerTitle: "Maps" }} />
       <Tabs.Screen name="map" options={{ title: "Record", headerShown: false }} />
       <Tabs.Screen name="history" options={{ title: "History", headerTitle: "History" }} />
@@ -125,6 +137,16 @@ export default function TabsLayout(): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
+  brandHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10
+  },
+  brandHeaderTitle: {
+    fontSize: 18,
+    fontWeight: "600",
+    letterSpacing: -0.3
+  },
   headerActions: {
     flexDirection: "row",
     alignItems: "center",

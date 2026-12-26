@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, Moon, Sun } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
 
 const NAV_ITEMS = [
   { href: "/", label: "Platform" },
@@ -37,18 +38,8 @@ export function SiteHeader(): React.JSX.Element {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-800/90 bg-[#0F172A]/90 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 md:px-6">
-        <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#10B981] text-[#0F172A]">
-            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path
-                d="M2 13L7.2 3H9.3L14 13H11.6L10.5 10.6H5.5L4.4 13H2ZM6.4 8.6H9.6L8 5.2L6.4 8.6Z"
-                fill="currentColor"
-              />
-            </svg>
-          </span>
-          <span className="font-display text-sm font-bold tracking-tight text-white">
-            ATECH<span className="font-medium text-slate-400"> FITNESS</span>
-          </span>
+        <Link href="/" className="flex items-center gap-2.5" aria-label="ATECH Fitness Home">
+          <BrandMark size={30} className="rounded-lg ring-1 ring-slate-700/70" />
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Primary Navigation">

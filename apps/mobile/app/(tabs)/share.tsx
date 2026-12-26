@@ -11,6 +11,7 @@ import {
   formatPace
 } from "@atech/shared";
 import { Check, Copy, Share2, ShieldCheck } from "lucide-react-native";
+import { BrandMark } from "../../src/components/BrandMark";
 import { RouteMiniMap } from "../../src/components/RouteMiniMap";
 import {
   exportCardPng,
@@ -90,7 +91,10 @@ export default function ShareStudioScreen(): React.JSX.Element {
         collapsable={false}
         style={[styles.previewCard, isTransparent && styles.transparentCard]}
       >
-        <Text style={styles.kicker}>ATECH VERIFIED · QR-RA21K</Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <BrandMark size={22} />
+          <Text style={styles.kicker}>ATECH VERIFIED · QR-RA21K</Text>
+        </View>
         <Text style={styles.heroDistance}>{formatDistance(21120)}</Text>
         <Text style={styles.subStats}>
           {formatDuration(6848)}
