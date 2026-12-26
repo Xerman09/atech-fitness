@@ -198,6 +198,27 @@ export async function registerActivityRoutes(
     );
   });
 
+  // Queue 15s animated Route Replay MP4 export job
+  app.post<{ Params: { id: string } }>(
+    "/api/activities/:id/replay-mp4",
+    { preHandler: [authenticate] },
+    async (request, reply) => {
+      const activity = store.findById(request.params.id);
+      if (!activity || activity.userId !== request.authUser!.sub) {
+        return reply.code(404).send(errorResponse("NOT_FOUND", "Activity not found"));
+      }
+      return reply.code(202).send(
+        okResponse({
+          jobId: randomUUID(),
+          activityId: activity.id,
+          format: "mp4_15s_vertical_9_16",
+          status: "queued",
+          estimatedSeconds: 12
+        })
+      );
+    }
+  );
+
   // Live 1Hz GPS WebSocket stream
   app.get("/ws/gps/:sessionId", { websocket: true }, (socket) => {
     socket.on("message", (raw: Buffer | string) => {

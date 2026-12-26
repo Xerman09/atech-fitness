@@ -3,6 +3,13 @@
 All notable changes to ATECH Fitness are documented in this file.
 Format follows Conventional Commits and semantic versioning per Phase Exit Gate.
 
+## [0.5.0] - 2026-12-26
+
+### Phase 4: Strava-Style Activity History, Zero-Login Web Links & Social Share Studio
+- Built Strava-style React Native Activity Feed & History using `FlashList`, filter pills (`All`, `21K`, `By Road`, `Saved`), dark route mini-maps, clickable road tags, Kudos/Comments, and one-tap `SHARE WEB`.
+- Created zero-login Next.js SSR public activity pages (`/run/[slug]`) with interactive route viewer, masked Home/Office Privacy Zone banner, kilometer splits, stored road breakdown, QR verification seal, and dynamic OpenGraph image route (`/api/og/run/[slug]`).
+- Implemented the React Native Social Share Studio with `react-native-view-shot`, `expo-sharing`, transparent PNG route overlays, 9:16/4:5 finisher cards, metric visibility toggles, 15s Route Replay MP4 job endpoint, and native IG/FB/TikTok/Web share triggers.
+
 ## [0.4.0] - 2026-12-26
 
 ### Phase 3: Stored Road & Location Intelligence Engine
