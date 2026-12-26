@@ -1,19 +1,30 @@
 import Fastify from "fastify";
 import cors from "@fastify/cors";
-import { ATECH_SPEC_VERSION } from "@atech/shared";
+import { ATECH_SPEC_VERSION, okResponse } from "@atech/shared";
+import { registerHealthRoutes, type HealthChecker } from "./routes/health.js";
 
-export function buildServer() {
-  const app = Fastify({ logger: true });
+export interface BuildServerOptions {
+  healthChecker?: HealthChecker;
+}
+
+export function buildServer(options: BuildServerOptions = {}) {
+  const app = Fastify({ logger: process.env.NODE_ENV !== "test" });
 
   app.register(cors, {
     origin: process.env.CORS_ORIGIN ?? true,
     credentials: true
   });
 
-  app.get("/", async () => ({
-    service: "atech-fitness-api",
-    version: ATECH_SPEC_VERSION
-  }));
+  app.get("/", async () =>
+    okResponse({
+      service: "atech-fitness-api",
+      version: ATECH_SPEC_VERSION
+    })
+  );
+
+  app.register(async (instance) => {
+    await registerHealthRoutes(instance, options.healthChecker);
+  });
 
   return app;
 }

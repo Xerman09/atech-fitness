@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.4-alpine
+    container_name: atech-fitness-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: atech
+      POSTGRES_PASSWORD: atech_dev_password
+      POSTGRES_DB: atech_fitness
+      TZ: Asia/Manila
+    ports:
+      - "5432:5432"
+    volumes:
+      - atech_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atech -d atech_fitness"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: atech-fitness-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - atech_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  atech_pg_data:
+  atech_redis_data:
