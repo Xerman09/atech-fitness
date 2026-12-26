@@ -1,0 +1,545 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [postgis]
+}
+
+enum UserRole {
+  athlete
+  club_admin
+  organizer
+  super_admin
+}
+
+enum Visibility {
+  everyone
+  followers
+  only_me
+}
+
+enum SportType {
+  run
+  trail_run
+  walk
+  cycle
+  treadmill
+}
+
+enum ChallengeFormat {
+  single_shot
+  cumulative
+  streak
+  team_relay
+}
+
+enum KitOption {
+  free_digital
+  medal_only
+  full_kit
+}
+
+enum FulfillmentStatus {
+  pending
+  packed
+  qc_photo_logged
+  in_transit
+  delivered
+}
+
+enum AntiCheatDecision {
+  pending
+  verified
+  flagged
+  disqualified
+}
+
+model User {
+  id                  String    @id @default(cuid())
+  email               String    @unique
+  passwordHash        String    @map("password_hash")
+  role                UserRole  @default(athlete)
+  name                String
+  username            String    @unique
+  avatarUrl           String?   @map("avatar_url")
+  city                String?
+  country             String    @default("Philippines")
+  privacyDefault      Visibility @default(everyone) @map("privacy_default")
+  xp                  Int       @default(0)
+  streakDays          Int       @default(0) @map("streak_days")
+  lastRunAt           DateTime? @map("last_run_at")
+  timezone            String    @default("Asia/Manila")
+  isDeleted           Boolean   @default(false) @map("is_deleted")
+  deletedAt           DateTime? @map("deleted_at")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  privacyZones        PrivacyZone[]
+  activities          Activity[]
+  roadHistory         UserRoadHistory[]
+  registrations       Registration[]
+  fulfillmentOrders   FulfillmentOrder[]
+  medals              Medal[]
+  gearShoes           GearShoe[]
+  sosEvents           SosEvent[]
+  clubMemberships     ClubMember[]
+  refreshTokens       RefreshToken[]
+  kudos               ActivityKudo[]
+  comments            ActivityComment[]
+  liveRaceEntries     LiveRaceRoom[]
+  segmentEfforts      SegmentEffort[]
+
+  @@index([isDeleted])
+  @@map("users")
+}
+
+model RefreshToken {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  tokenHash   String    @unique @map("token_hash")
+  expiresAt   DateTime  @map("expires_at")
+  revokedAt   DateTime? @map("revoked_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model PrivacyZone {
+  id          String                                @id @default(cuid())
+  userId      String                                @map("user_id")
+  label       String
+  centerLat   Float                                 @map("center_lat")
+  centerLng   Float                                 @map("center_lng")
+  centerGeom  Unsupported("geometry(Point, 4326)")? @map("center_geom")
+  radiusM     Int                                   @default(500) @map("radius_m")
+  isDeleted   Boolean                               @default(false) @map("is_deleted")
+  deletedAt   DateTime?                             @map("deleted_at")
+  createdAt   DateTime                              @default(now()) @map("created_at")
+  updatedAt   DateTime                              @updatedAt @map("updated_at")
+
+  user        User                                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isDeleted])
+  @@map("privacy_zones")
+}
+
+model Activity {
+  id               String                                     @id @default(cuid())
+  userId           String                                     @map("user_id")
+  slug             String                                     @unique
+  title            String
+  sport            SportType                                  @default(run)
+  visibility       Visibility                                 @default(everyone)
+  distanceM        Float                                      @default(0) @map("dist_m")
+  durationSec      Int                                        @default(0) @map("duration_sec")
+  avgPaceSecKm     Float                                      @default(0) @map("pace")
+  elevationGainM   Float                                      @default(0) @map("elev_gain")
+  avgCadenceSpm    Float?                                     @map("avg_cadence_spm")
+  rawGeom          Unsupported("geometry(LineString, 4326)")? @map("raw_geom")
+  publicMaskedGeom Unsupported("geometry(LineString, 4326)")? @map("public_masked_geom")
+  rawPointsJson    Json?                                      @map("raw_points_json")
+  maskedPointsJson Json?                                      @map("masked_points_json")
+  splitsJson       Json?                                      @map("splits_json")
+  city             String?
+  province         String?
+  country          String                                     @default("Philippines")
+  gearShoeId       String?                                    @map("gear_shoe_id")
+  startedAt        DateTime                                   @map("started_at")
+  finishedAt       DateTime?                                  @map("finished_at")
+  isDeleted        Boolean                                    @default(false) @map("is_deleted")
+  deletedAt        DateTime?                                  @map("deleted_at")
+  createdAt        DateTime                                   @default(now()) @map("created_at")
+  updatedAt        DateTime                                   @updatedAt @map("updated_at")
+
+  user             User                                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  gearShoe         GearShoe?                                  @relation(fields: [gearShoeId], references: [id], onDelete: SetNull)
+  roads            ActivityRoad[]
+  shareLinks       ShareLink[]
+  antiCheatFlags   AntiCheatFlag[]
+  kudos            ActivityKudo[]
+  comments         ActivityComment[]
+  segmentEfforts   SegmentEffort[]
+
+  @@index([userId, startedAt])
+  @@index([city, isDeleted])
+  @@map("activities")
+}
+
+model ActivityRoad {
+  id          String                                     @id @default(cuid())
+  activityId  String                                     @map("activity_id")
+  seqOrder    Int                                        @map("seq_order")
+  osmWayId    String?                                    @map("osm_way_id")
+  roadName    String                                     @map("road_name")
+  surface     String                                     @default("paved")
+  barangay    String?
+  city        String?
+  province    String?
+  distanceM   Float                                      @map("dist_m")
+  avgPaceSec  Float                                      @map("avg_pace")
+  elevGainM   Float                                      @default(0) @map("elev_m")
+  roadGeom    Unsupported("geometry(LineString, 4326)")? @map("road_geom")
+  isDeleted   Boolean                                    @default(false) @map("is_deleted")
+  deletedAt   DateTime?                                  @map("deleted_at")
+  createdAt   DateTime                                   @default(now()) @map("created_at")
+
+  activity    Activity                                   @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([activityId, seqOrder])
+  @@index([roadName, city])
+  @@map("activity_roads")
+}
+
+model UserRoadHistory {
+  id            String    @id @default(cuid())
+  userId        String    @map("user_id")
+  roadName      String    @map("road_name")
+  barangay      String?
+  city          String
+  surface       String    @default("paved")
+  totalRuns     Int       @default(1) @map("total_runs")
+  totalKm       Float     @default(0) @map("total_km")
+  totalElevM    Float     @default(0) @map("total_elev_m")
+  bestPaceSecKm Float     @default(0) @map("best_pace")
+  firstVisited  DateTime  @map("first_visited_at")
+  lastVisited   DateTime  @map("last_visited_at")
+  isDeleted     Boolean   @default(false) @map("is_deleted")
+  deletedAt     DateTime? @map("deleted_at")
+
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roadName, city])
+  @@index([userId, city])
+  @@map("user_road_history")
+}
+
+model ShareLink {
+  id            String    @id @default(cuid())
+  activityId    String    @map("activity_id")
+  publicSlug    String    @unique @map("public_slug")
+  ogImageUrl    String?   @map("og_image_url")
+  replayMp4Url  String?   @map("replay_mp4_url")
+  qrVerifyCode  String    @unique @map("qr_verify_code")
+  hideStatsJson Json?     @map("hide_stats_json")
+  hideStartTime Boolean   @default(false) @map("hide_start_time")
+  isDeleted     Boolean   @default(false) @map("is_deleted")
+  deletedAt     DateTime? @map("deleted_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  activity      Activity  @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([activityId])
+  @@map("share_links")
+}
+
+model ActivityKudo {
+  id         String   @id @default(cuid())
+  activityId String   @map("activity_id")
+  userId     String   @map("user_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  activity   Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, userId])
+  @@map("activity_kudos")
+}
+
+model ActivityComment {
+  id         String    @id @default(cuid())
+  activityId String    @map("activity_id")
+  userId     String    @map("user_id")
+  body       String
+  isDeleted  Boolean   @default(false) @map("is_deleted")
+  deletedAt  DateTime? @map("deleted_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  activity   Activity  @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([activityId, createdAt])
+  @@map("activity_comments")
+}
+
+model Challenge {
+  id               String          @id @default(cuid())
+  slug             String          @unique
+  title            String
+  description      String
+  format           ChallengeFormat @default(single_shot)
+  distancesJson    Json            @map("distances_json")
+  medalOnlyPrice   Decimal         @default(0) @map("medal_only_price") @db.Decimal(10, 2)
+  fullKitPrice     Decimal         @default(0) @map("full_kit_price") @db.Decimal(10, 2)
+  currency         String          @default("PHP")
+  startsAt         DateTime        @map("starts_at")
+  endsAt           DateTime        @map("ends_at")
+  switchCutoffAt   DateTime        @map("switch_cutoff_at")
+  organizerName    String          @default("ATECH Fitness") @map("organizer_name")
+  isDeleted        Boolean         @default(false) @map("is_deleted")
+  deletedAt        DateTime?       @map("deleted_at")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+
+  registrations    Registration[]
+  liveRaceRooms    LiveRaceRoom[]
+  medals           Medal[]
+
+  @@index([startsAt, endsAt, isDeleted])
+  @@map("challenges")
+}
+
+model Registration {
+  id                String             @id @default(cuid())
+  challengeId       String             @map("challenge_id")
+  userId            String             @map("user_id")
+  ebibNo            String             @unique @map("ebib_no")
+  distanceKey       String             @map("distance_key")
+  targetKm          Float              @map("target_km")
+  completedKm       Float              @default(0) @map("completed_km")
+  kitOption         KitOption          @default(free_digital) @map("kit_option")
+  amountPaid        Decimal            @default(0) @map("amount_paid") @db.Decimal(10, 2)
+  currency          String             @default("PHP")
+  status            String             @default("registered")
+  ecertQrCode       String?            @unique @map("ecert_qr_code")
+  completedAt       DateTime?          @map("completed_at")
+  cancelledAt       DateTime?          @map("cancelled_at")
+  isDeleted         Boolean            @default(false) @map("is_deleted")
+  deletedAt         DateTime?          @map("deleted_at")
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+
+  challenge         Challenge          @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fulfillmentOrders FulfillmentOrder[]
+
+  @@unique([challengeId, userId])
+  @@index([userId, status])
+  @@map("registrations")
+}
+
+model LiveRaceRoom {
+  id              String                                @id @default(cuid())
+  challengeId     String                                @map("challenge_id")
+  runnerId        String                                @map("runner_id")
+  corral          String                                @default("A")
+  spectatorToken  String                                @unique @map("spectator_token")
+  liveLat         Float?                                @map("live_lat")
+  liveLng         Float?                                @map("live_lng")
+  liveGeom        Unsupported("geometry(Point, 4326)")? @map("live_geom")
+  currentRoad     String?                               @map("current_road")
+  distanceM       Float                                 @default(0) @map("dist_m")
+  paceSecKm       Float                                 @default(0) @map("pace_sec_km")
+  rank            Int                                   @default(1)
+  ghostTargetPace Float?                                @map("ghost_target_pace")
+  isActive        Boolean                               @default(true) @map("is_active")
+  isDeleted       Boolean                               @default(false) @map("is_deleted")
+  deletedAt       DateTime?                             @map("deleted_at")
+  updatedAt       DateTime                              @updatedAt @map("updated_at")
+
+  challenge       Challenge                             @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  runner          User                                  @relation(fields: [runnerId], references: [id], onDelete: Cascade)
+  cheers          RaceCheer[]
+
+  @@index([challengeId, isActive])
+  @@map("live_race_rooms")
+}
+
+model RaceCheer {
+  id          String       @id @default(cuid())
+  roomId      String       @map("room_id")
+  senderName  String       @map("cheer_sender")
+  message     String
+  playedAt    DateTime?    @map("played_at")
+  isDeleted   Boolean      @default(false) @map("is_deleted")
+  deletedAt   DateTime?    @map("deleted_at")
+  createdAt   DateTime     @default(now()) @map("created_at")
+
+  room        LiveRaceRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, createdAt])
+  @@map("race_cheers")
+}
+
+model AntiCheatFlag {
+  id          String            @id @default(cuid())
+  activityId  String            @map("activity_id")
+  ruleCode    String            @map("rule_code")
+  severity    String            @default("warning")
+  detailsJson Json?             @map("details_json")
+  decision    AntiCheatDecision @default(pending)
+  reviewedBy  String?           @map("reviewed_by")
+  reviewedAt  DateTime?         @map("reviewed_at")
+  isDeleted   Boolean           @default(false) @map("is_deleted")
+  deletedAt   DateTime?         @map("deleted_at")
+  createdAt   DateTime          @default(now()) @map("created_at")
+
+  activity    Activity          @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@index([activityId, decision])
+  @@map("anti_cheat_flags")
+}
+
+model FulfillmentOrder {
+  id              String            @id @default(cuid())
+  registrationId  String            @map("registration_id")
+  userId          String            @map("user_id")
+  kitOption       KitOption         @map("kit_option")
+  subtotalAmount  Decimal           @map("subtotal_amount") @db.Decimal(10, 2)
+  shippingAmount  Decimal           @default(0) @map("shipping_amount") @db.Decimal(10, 2)
+  totalAmount     Decimal           @map("total_amount") @db.Decimal(10, 2)
+  currency        String            @default("PHP")
+  paymentProvider String            @default("paymongo") @map("payment_provider")
+  paymentChannel  String?           @map("payment_channel")
+  paymentRef      String?           @unique @map("payment_ref")
+  paymentStatus   String            @default("pending") @map("payment_status")
+  status          FulfillmentStatus @default(pending)
+  qcPhotoUrl      String?           @map("qc_photo_url")
+  courier         String?
+  trackingNo      String?           @map("tracking_no")
+  shippingAddress String?           @map("shipping_address")
+  isDeleted       Boolean           @default(false) @map("is_deleted")
+  deletedAt       DateTime?         @map("deleted_at")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  registration    Registration      @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@map("fulfillment_orders")
+}
+
+model Medal {
+  id          String    @id @default(cuid())
+  userId      String    @map("user_id")
+  challengeId String    @map("challenge_id")
+  title       String
+  distanceKey String    @map("distance_key")
+  tier        String    @default("finisher")
+  asset3dUrl  String?   @map("asset_3d_url")
+  unlockedAt  DateTime  @default(now()) @map("unlocked_at")
+  isDeleted   Boolean   @default(false) @map("is_deleted")
+  deletedAt   DateTime? @map("deleted_at")
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, challengeId, distanceKey])
+  @@map("medals")
+}
+
+model Club {
+  id             String       @id @default(cuid())
+  slug           String       @unique
+  name           String
+  city           String?
+  description    String?
+  monthlyGoalKm  Float        @default(500) @map("monthly_goal_km")
+  isDeleted      Boolean      @default(false) @map("is_deleted")
+  deletedAt      DateTime?    @map("deleted_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+
+  members        ClubMember[]
+
+  @@map("clubs")
+}
+
+model ClubMember {
+  id        String   @id @default(cuid())
+  clubId    String   @map("club_id")
+  userId    String   @map("user_id")
+  role      String   @default("member")
+  joinedAt  DateTime @default(now()) @map("joined_at")
+
+  club      Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, userId])
+  @@map("club_members")
+}
+
+model Segment {
+  id          String                                     @id @default(cuid())
+  slug        String                                     @unique
+  name        String
+  roadName    String                                     @map("road_name")
+  city        String
+  distanceM   Float                                      @map("dist_m")
+  elevGainM   Float                                      @default(0) @map("elev_gain_m")
+  segmentGeom Unsupported("geometry(LineString, 4326)")? @map("segment_geom")
+  isDeleted   Boolean                                    @default(false) @map("is_deleted")
+  deletedAt   DateTime?                                  @map("deleted_at")
+  createdAt   DateTime                                   @default(now()) @map("created_at")
+
+  efforts     SegmentEffort[]
+
+  @@index([city, isDeleted])
+  @@map("segments")
+}
+
+model SegmentEffort {
+  id          String   @id @default(cuid())
+  segmentId   String   @map("segment_id")
+  activityId  String   @map("activity_id")
+  userId      String   @map("user_id")
+  elapsedSec  Int      @map("elapsed_sec")
+  paceSecKm   Float    @map("pace_sec_km")
+  achievedAt  DateTime @default(now()) @map("achieved_at")
+
+  segment     Segment  @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+  activity    Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([segmentId, elapsedSec])
+  @@map("segment_efforts")
+}
+
+model GearShoe {
+  id          String     @id @default(cuid())
+  userId      String     @map("user_id")
+  brand       String
+  model       String
+  nickname    String?
+  kmLogged    Float      @default(0) @map("km_logged")
+  maxKm       Float      @default(650) @map("max_km")
+  isPrimary   Boolean    @default(false) @map("is_primary")
+  isRetired   Boolean    @default(false) @map("is_retired")
+  isDeleted   Boolean    @default(false) @map("is_deleted")
+  deletedAt   DateTime?  @map("deleted_at")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activities  Activity[]
+
+  @@index([userId, isDeleted])
+  @@map("gear_shoes")
+}
+
+model SosEvent {
+  id               String                                @id @default(cuid())
+  userId           String                                @map("user_id")
+  pinLat           Float                                 @map("pin_lat")
+  pinLng           Float                                 @map("pin_lng")
+  pinGeom          Unsupported("geometry(Point, 4326)")? @map("pin_geom")
+  sosPinUrl        String                                @map("sos_pin_url")
+  emergencyContact String                                @map("contact")
+  status           String                                @default("active")
+  resolvedAt       DateTime?                             @map("resolved_at")
+  isDeleted        Boolean                               @default(false) @map("is_deleted")
+  deletedAt        DateTime?                             @map("deleted_at")
+  createdAt        DateTime                              @default(now()) @map("created_at")
+
+  user             User                                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@map("sos_events")
+}
