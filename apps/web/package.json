@@ -14,6 +14,7 @@
     "@atech/shared": "workspace:*",
     "@atech/ui": "workspace:*",
     "lucide-react": "^0.469.0",
+    "maplibre-gl": "^5.0.1",
     "next": "^15.1.3",
     "react": "18.3.1",
     "react-dom": "18.3.1"
