@@ -3,6 +3,13 @@
 All notable changes to ATECH Fitness are documented in this file.
 Format follows Conventional Commits and semantic versioning per Phase Exit Gate.
 
+## [0.6.0] - 2026-12-26
+
+### Phase 5: Virtual Marathons, Live Race Rooms & Self-Serve Checkout
+- Implemented the Virtual Challenge Engine (`single_shot`, `cumulative`, `streak`, `team_relay`), instant e-Bib generation (`ATECH-2026-XXXX`), verifiable QR e-Certificates, and self-serve in-app distance switching and cancellation before cutoff.
+- Added WebSocket Live Race Rooms with Starting Corral countdown, live rank gaps, adaptive Ghost Runner pacer delta, zero-login Spectator Live Cheer page (`/live/[token]`), and audio cheer delivery.
+- Integrated modular GCash/Maya/Card/InstaPay checkout (`free_digital`, `medal_only`, `full_kit` in `DECIMAL(10,2)` PHP) with HMAC-signed webhooks and end-to-end fulfillment tracking (`packed -> qc_photo_logged -> in_transit -> delivered`).
+
 ## [0.5.0] - 2026-12-26
 
 ### Phase 4: Strava-Style Activity History, Zero-Login Web Links & Social Share Studio
