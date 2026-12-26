@@ -1,12 +1,11 @@
 import React, { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { ATECH_COLORS, ATECH_RADII, ATECH_SPACING, ATECH_TYPOGRAPHY } from "@atech/shared";
-import { Mountain, Route, Search } from "lucide-react-native";
+import { ATECH_COLORS, ATECH_SPACING, ATECH_TYPOGRAPHY } from "@atech/shared";
+import { Search } from "lucide-react-native";
 import {
   PersonalHeatmapView,
   type HeatmapSegment
 } from "../../src/components/PersonalHeatmapView";
-import { sharedMobileStyles } from "../../src/theme/styles";
 
 const palette = ATECH_COLORS.dark;
 
@@ -19,53 +18,48 @@ interface LoggedRoadItem {
   totalRuns: number;
   totalKm: number;
   totalElevM: number;
-  accent: string;
 }
 
 const SAMPLE_LOGGED_ROADS: LoggedRoadItem[] = [
   {
     id: "rd-1",
-    roadName: "Session Road",
-    barangay: "Session Road-Governor Pack",
-    city: "Baguio City",
-    surface: "Paved",
-    totalRuns: 14,
-    totalKm: 28.4,
-    totalElevM: 420,
-    accent: palette.emerald
-  },
-  {
-    id: "rd-2",
     roadName: "Burnham Park Loop",
     barangay: "Burnham-Legarda",
     city: "Baguio City",
     surface: "Loop",
     totalRuns: 11,
     totalKm: 34.0,
-    totalElevM: 125,
-    accent: palette.cyan
+    totalElevM: 125
+  },
+  {
+    id: "rd-2",
+    roadName: "Session Road",
+    barangay: "Session Road-Governor Pack",
+    city: "Baguio City",
+    surface: "Paved",
+    totalRuns: 14,
+    totalKm: 28.4,
+    totalElevM: 420
   },
   {
     id: "rd-3",
-    roadName: "Leonard Wood Rd",
-    barangay: "Cabinet Hill-Teachers Camp",
-    city: "Baguio City",
-    surface: "Asphalt",
-    totalRuns: 9,
-    totalKm: 19.2,
-    totalElevM: 310,
-    accent: palette.amber
-  },
-  {
-    id: "rd-4",
     roadName: "Camp John Hay Trail",
     barangay: "Loakan-Camp John Hay",
     city: "Baguio City",
     surface: "Trail",
     totalRuns: 6,
     totalKm: 26.5,
-    totalElevM: 540,
-    accent: palette.emerald
+    totalElevM: 540
+  },
+  {
+    id: "rd-4",
+    roadName: "Leonard Wood Rd",
+    barangay: "Cabinet Hill-Teachers Camp",
+    city: "Baguio City",
+    surface: "Asphalt",
+    totalRuns: 9,
+    totalKm: 19.2,
+    totalElevM: 310
   }
 ];
 
@@ -75,9 +69,11 @@ const SAMPLE_HEATMAP_SEGMENTS: HeatmapSegment[] = [
     roadName: "Session Road",
     intensity: "high",
     coordinates: [
-      [120.5945, 16.4105],
-      [120.5968, 16.4126],
-      [120.5992, 16.4148]
+      [120.5964, 16.4136],
+      [120.5973, 16.4126],
+      [120.5983, 16.4114],
+      [120.5994, 16.4102],
+      [120.6012, 16.4094]
     ]
   },
   {
@@ -85,19 +81,26 @@ const SAMPLE_HEATMAP_SEGMENTS: HeatmapSegment[] = [
     roadName: "Burnham Park Loop",
     intensity: "medium",
     coordinates: [
-      [120.592, 16.412],
-      [120.594, 16.4138],
-      [120.5952, 16.4112]
+      [120.5949, 16.4106],
+      [120.5934, 16.4119],
+      [120.5923, 16.4131],
+      [120.5934, 16.4143],
+      [120.5952, 16.4132],
+      [120.5949, 16.4106]
     ]
   },
   {
     id: "hm-3",
-    roadName: "Camp John Hay Trail",
+    roadName: "Leonard Wood & South Drive",
     intensity: "low",
     coordinates: [
-      [120.606, 16.396],
-      [120.611, 16.399],
-      [120.615, 16.402]
+      [120.6012, 16.4094],
+      [120.6052, 16.4084],
+      [120.6095, 16.4102],
+      [120.6114, 16.4126],
+      [120.6082, 16.4152],
+      [120.6031, 16.4148],
+      [120.5991, 16.4138]
     ]
   }
 ];
@@ -121,18 +124,16 @@ export default function RoadsTabScreen(): React.JSX.Element {
     () => SAMPLE_LOGGED_ROADS.reduce((acc, r) => acc + r.totalKm, 0),
     []
   );
+  const maxKm = Math.max(...SAMPLE_LOGGED_ROADS.map((r) => r.totalKm), 1);
 
   return (
-    <ScrollView
-      style={sharedMobileStyles.screen}
-      contentContainerStyle={sharedMobileStyles.contentPadding}
-    >
+    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.searchBar}>
-        <Search color={palette.textMuted} size={18} />
+        <Search color={palette.textMuted} size={16} />
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Search road, barangay, or city..."
+          placeholder="Search street, barangay, or city"
           placeholderTextColor={palette.textMuted}
           style={styles.searchInput}
           accessibilityLabel="Search logged roads"
@@ -145,118 +146,135 @@ export default function RoadsTabScreen(): React.JSX.Element {
         segments={SAMPLE_HEATMAP_SEGMENTS}
       />
 
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionLabel}>STORED ROADS &amp; LOCATIONS VISITED</Text>
-        <Text style={styles.countPill}>{filteredRoads.length} ROADS</Text>
+      <View style={styles.listHeader}>
+        <Text style={styles.listTitle}>Roads Logged</Text>
+        <Text style={styles.listCount}>{filteredRoads.length} streets</Text>
       </View>
 
-      {filteredRoads.map((road) => (
-        <View key={road.id} style={styles.roadCard}>
-          <View style={styles.roadCardLeft}>
-            <View style={styles.titleRow}>
-              <Route color={road.accent} size={15} />
-              <Text style={styles.roadName}>{road.roadName}</Text>
+      <View style={styles.listWrap}>
+        {filteredRoads.map((road, index) => {
+          const pct = Math.max(18, Math.round((road.totalKm / maxKm) * 100));
+          return (
+            <View
+              key={road.id}
+              style={[styles.roadRow, index === filteredRoads.length - 1 && { borderBottomWidth: 0 }]}
+            >
+              <View style={styles.roadLeft}>
+                <Text style={styles.roadName}>{road.roadName}</Text>
+                <Text style={styles.roadMeta}>
+                  {road.barangay} · {road.surface} · {road.totalRuns} runs
+                </Text>
+                <View style={styles.progressTrack}>
+                  <View style={[styles.progressFill, { width: `${pct}%` }]} />
+                </View>
+              </View>
+
+              <View style={styles.roadRight}>
+                <Text style={styles.kmValue}>{road.totalKm.toFixed(1)} km</Text>
+                <Text style={styles.elevValue}>+{road.totalElevM} m</Text>
+              </View>
             </View>
-            <Text style={styles.roadMeta}>
-              {road.city} • {road.surface} • {road.totalRuns} runs
-            </Text>
-            <View style={styles.elevRow}>
-              <Mountain color={palette.textMuted} size={12} />
-              <Text style={styles.barangayText}>
-                {road.barangay} • +{road.totalElevM} m elev
-              </Text>
-            </View>
-          </View>
-          <View style={styles.roadCardRight}>
-            <Text style={[styles.kmValue, { color: road.accent }]}>{road.totalKm.toFixed(1)} km</Text>
-          </View>
-        </View>
-      ))}
+          );
+        })}
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: palette.background
+  },
+  content: {
+    paddingHorizontal: ATECH_SPACING.lg,
+    paddingTop: 14,
+    paddingBottom: 32
+  },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: palette.surface,
-    borderColor: palette.border,
+    backgroundColor: "rgba(30, 41, 59, 0.65)",
     borderWidth: 1,
-    borderRadius: ATECH_RADII.pill,
+    borderColor: "rgba(148, 163, 184, 0.12)",
+    borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginBottom: ATECH_SPACING.md
+    height: 42,
+    marginBottom: 14
   },
   searchInput: {
     flex: 1,
     color: palette.textPrimary,
     fontSize: 14
   },
-  sectionHeader: {
+  listHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: ATECH_SPACING.sm
+    alignItems: "baseline",
+    marginTop: 6,
+    marginBottom: 4
   },
-  sectionLabel: {
+  listTitle: {
+    color: palette.textPrimary,
+    fontSize: 15,
+    fontWeight: "600"
+  },
+  listCount: {
     color: palette.textMuted,
-    fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.8
+    fontSize: 12
   },
-  countPill: {
-    color: palette.emerald,
-    fontSize: 11,
-    fontWeight: "700"
+  listWrap: {
+    marginTop: 4
   },
-  roadCard: {
+  roadRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    alignItems: "center",
-    backgroundColor: palette.surface,
-    borderRadius: ATECH_RADII.lg,
-    borderWidth: 1,
-    borderColor: palette.border,
-    padding: ATECH_SPACING.md,
-    marginBottom: ATECH_SPACING.xs
+    alignItems: "flex-start",
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(148, 163, 184, 0.10)"
   },
-  roadCardLeft: {
+  roadLeft: {
     flex: 1,
-    paddingRight: ATECH_SPACING.sm
-  },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6
+    paddingRight: 16
   },
   roadName: {
     color: palette.textPrimary,
     fontSize: 15,
-    fontWeight: "700"
+    fontWeight: "600"
   },
   roadMeta: {
-    color: palette.textSecondary,
-    fontSize: 12,
-    marginTop: 4
-  },
-  elevRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    marginTop: 4
-  },
-  barangayText: {
     color: palette.textMuted,
-    fontSize: 11
+    fontSize: 12,
+    marginTop: 3
   },
-  roadCardRight: {
+  progressTrack: {
+    height: 3,
+    width: "75%",
+    borderRadius: 999,
+    backgroundColor: "rgba(148, 163, 184, 0.14)",
+    marginTop: 10,
+    overflow: "hidden"
+  },
+  progressFill: {
+    height: "100%",
+    borderRadius: 999,
+    backgroundColor: palette.emerald
+  },
+  roadRight: {
     alignItems: "flex-end"
   },
   kmValue: {
-    fontSize: 16,
-    fontWeight: "800",
+    color: palette.textPrimary,
+    fontSize: 15,
+    fontWeight: "700",
+    ...ATECH_TYPOGRAPHY.tabularNumsNative
+  },
+  elevValue: {
+    color: palette.textMuted,
+    fontSize: 11,
+    marginTop: 3,
     ...ATECH_TYPOGRAPHY.tabularNumsNative
   }
 });

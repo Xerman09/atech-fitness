@@ -95,29 +95,29 @@ export function PersonalHeatmapView({
 
 const styles = StyleSheet.create({
   wrapper: {
-    height: 220,
-    borderRadius: ATECH_RADII.lg,
+    height: 210,
+    borderRadius: 16,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: palette.border,
-    marginBottom: ATECH_SPACING.md,
+    borderColor: "rgba(148, 163, 184, 0.14)",
+    marginBottom: 16,
     backgroundColor: palette.background
   },
   badge: {
     position: "absolute",
     top: ATECH_SPACING.sm,
     left: ATECH_SPACING.sm,
-    backgroundColor: "rgba(15, 23, 42, 0.90)",
-    borderColor: palette.amber,
+    backgroundColor: "rgba(15, 23, 42, 0.88)",
+    borderColor: "rgba(148, 163, 184, 0.18)",
     borderWidth: 1,
     borderRadius: ATECH_RADII.pill,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingVertical: 5
   },
   badgeText: {
-    color: palette.amber,
+    color: palette.textPrimary,
     fontSize: 11,
-    fontWeight: "700",
-    letterSpacing: 0.8
+    fontWeight: "600",
+    letterSpacing: 0.3
   }
 });

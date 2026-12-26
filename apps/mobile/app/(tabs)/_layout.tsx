@@ -1,48 +1,52 @@
 import React from "react";
-import { Pressable } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 import { Tabs, useRouter } from "expo-router";
 import { ATECH_COLORS } from "@atech/shared";
 import { Activity, Clock, MapPin, Route, Share2, Trophy } from "lucide-react-native";
 
+const palette = ATECH_COLORS.dark;
+
 export default function TabsLayout(): React.JSX.Element {
   const router = useRouter();
-  const palette = ATECH_COLORS.dark;
 
   return (
     <Tabs
       screenOptions={{
         headerStyle: {
           backgroundColor: palette.background,
-          borderBottomColor: palette.border,
+          borderBottomColor: "rgba(148, 163, 184, 0.10)",
           borderBottomWidth: 1
         },
+        headerTitleAlign: "left",
         headerTitleStyle: {
           color: palette.textPrimary,
-          fontWeight: "700",
-          letterSpacing: 0.6
+          fontSize: 18,
+          fontWeight: "600",
+          letterSpacing: -0.3
         },
         headerRight: () => (
           <Pressable
             onPress={() => router.push("/profile")}
-            style={{ marginRight: 16, padding: 6 }}
-            accessibilityLabel="Open Medals and Profile"
+            style={styles.profileBtn}
+            accessibilityLabel="Open Athlete Profile and Medals"
           >
-            <Trophy color={palette.amber} size={22} />
+            <Trophy color={palette.amber} size={17} />
           </Pressable>
         ),
         tabBarStyle: {
-          backgroundColor: palette.surface,
-          borderTopColor: palette.border,
+          backgroundColor: palette.background,
+          borderTopColor: "rgba(148, 163, 184, 0.12)",
           borderTopWidth: 1,
-          height: 64,
-          paddingBottom: 8,
-          paddingTop: 6
+          height: 66,
+          paddingBottom: 10,
+          paddingTop: 8
         },
         tabBarActiveTintColor: palette.emerald,
         tabBarInactiveTintColor: palette.textMuted,
         tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: "600"
+          fontSize: 10,
+          fontWeight: "600",
+          letterSpacing: 0.2
         }
       }}
     >
@@ -50,42 +54,57 @@ export default function TabsLayout(): React.JSX.Element {
         name="feed"
         options={{
           title: "Feed",
-          headerTitle: "ACTIVITY FEED",
-          tabBarIcon: ({ color, size }) => <Activity color={color} size={size} />
+          headerTitle: "Activity",
+          tabBarIcon: ({ color }) => <Activity color={color} size={20} strokeWidth={2} />
         }}
       />
       <Tabs.Screen
         name="map"
         options={{
-          title: "Map",
-          headerTitle: "LIVE TRACK",
-          tabBarIcon: ({ color, size }) => <MapPin color={color} size={size} />
+          title: "Track",
+          headerTitle: "Live Track",
+          headerShown: false,
+          tabBarIcon: ({ color }) => <MapPin color={color} size={20} strokeWidth={2} />
         }}
       />
       <Tabs.Screen
         name="history"
         options={{
           title: "History",
-          headerTitle: "RUN HISTORY",
-          tabBarIcon: ({ color, size }) => <Clock color={color} size={size} />
+          headerTitle: "History",
+          tabBarIcon: ({ color }) => <Clock color={color} size={20} strokeWidth={2} />
         }}
       />
       <Tabs.Screen
         name="roads"
         options={{
           title: "Roads",
-          headerTitle: "ROADS LOGGED",
-          tabBarIcon: ({ color, size }) => <Route color={color} size={size} />
+          headerTitle: "Roads",
+          tabBarIcon: ({ color }) => <Route color={color} size={20} strokeWidth={2} />
         }}
       />
       <Tabs.Screen
         name="share"
         options={{
           title: "Share",
-          headerTitle: "WEB & SOCIAL",
-          tabBarIcon: ({ color, size }) => <Share2 color={color} size={size} />
+          headerTitle: "Share",
+          tabBarIcon: ({ color }) => <Share2 color={color} size={20} strokeWidth={2} />
         }}
       />
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  profileBtn: {
+    marginRight: 16,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "rgba(30, 41, 59, 0.85)",
+    borderWidth: 1,
+    borderColor: "rgba(148, 163, 184, 0.14)",
+    alignItems: "center",
+    justifyContent: "center"
+  }
+});
