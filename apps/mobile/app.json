@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "ATECH Fitness",
+    "slug": "atech-fitness",
+    "scheme": "atechfitness",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0F172A",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.atechfitness.mobile"
+    },
+    "android": {
+      "package": "app.atechfitness.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F172A"
+      }
+    },
+    "plugins": ["expo-router"]
+  }
+}
