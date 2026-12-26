@@ -18,6 +18,7 @@ import {
   Mountain,
   Play,
   Share2,
+  Target,
   ThumbsUp
 } from "lucide-react-native";
 import { RouteMiniMap } from "./RouteMiniMap";
@@ -188,6 +189,7 @@ export function ActivityFeedList({
   const {
     profile,
     profileInitials,
+    goals,
     activities,
     cloudAccount,
     unsyncedCount,
@@ -195,6 +197,7 @@ export function ActivityFeedList({
     weeklyDurationSec,
     weeklyActivitiesCount,
     todaySteps,
+    weeklyDistanceProgressPct,
     weeklySpark
   } = useLocalData();
   const [activeFilter, setActiveFilter] = useState<PersonalFilter>(initialFilter);
@@ -298,10 +301,40 @@ export function ActivityFeedList({
             <View style={styles.statCol}>
               <Text style={[styles.statLabel, { color: theme.textMuted }]}>ACTIVITIES</Text>
               <Text style={[styles.heroStatValue, { color: theme.textPrimary }]}>
-                {weeklyActivitiesCount}
+                {weeklyActivitiesCount} / {goals.weeklyActivities}
               </Text>
             </View>
           </View>
+
+          {/* Compact User Goal Strip */}
+          <Pressable
+            onPress={() => router.push("/goals")}
+            style={[styles.goalStrip, { borderBottomColor: hairline }]}
+            accessibilityLabel="Set personal goals"
+          >
+            <View style={styles.goalStripTop}>
+              <View style={styles.goalTitleRow}>
+                <Target color={routeColor} size={13} strokeWidth={2} />
+                <Text style={[styles.goalSummaryText, { color: theme.textSecondary }]}>
+                  Goal{" "}
+                  <Text style={{ color: theme.textPrimary, fontWeight: "600" }}>
+                    {(weeklyDistanceM / 1000).toFixed(1)} / {goals.weeklyDistanceKm} km
+                  </Text>
+                  {" · "}
+                  {goals.dailySteps.toLocaleString()} steps/day
+                </Text>
+              </View>
+              <Text style={[styles.goalEditLink, { color: routeColor }]}>Set Goal</Text>
+            </View>
+            <View style={[styles.goalBarTrack, { backgroundColor: hairline }]}>
+              <View
+                style={[
+                  styles.goalBarFill,
+                  { width: `${Math.max(weeklyDistanceProgressPct, 2)}%`, backgroundColor: routeColor }
+                ]}
+              />
+            </View>
+          </Pressable>
 
           {/* Weekly Rhythm Sparkline */}
           <Pressable onPress={() => router.push("/profile")} style={styles.heroSparkRow}>
@@ -698,6 +731,40 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingTop: 14
+  },
+  goalStrip: {
+    paddingVertical: 12,
+    borderBottomWidth: 1
+  },
+  goalStripTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8
+  },
+  goalTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flex: 1
+  },
+  goalSummaryText: {
+    fontSize: 12,
+    ...ATECH_TYPOGRAPHY.tabularNumsNative
+  },
+  goalEditLink: {
+    fontSize: 12,
+    fontWeight: "600",
+    marginLeft: 8
+  },
+  goalBarTrack: {
+    height: 3,
+    borderRadius: 999,
+    overflow: "hidden"
+  },
+  goalBarFill: {
+    height: "100%",
+    borderRadius: 999
   },
   headerContainer: {
     marginBottom: 8,

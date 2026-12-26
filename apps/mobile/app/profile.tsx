@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { ATECH_SPACING, ATECH_TYPOGRAPHY, formatDistance } from "@atech/shared";
-import { ChevronRight, Cloud, HardDrive, Shield } from "lucide-react-native";
+import { ChevronRight, Cloud, HardDrive, Shield, Target } from "lucide-react-native";
 import { useLocalData } from "../src/store/LocalDataContext";
 import { useMobileTheme } from "../src/theme/ThemeContext";
 
@@ -12,6 +12,7 @@ export default function ProfileModalScreen(): React.JSX.Element {
   const {
     profile,
     profileInitials,
+    goals,
     activities,
     cloudAccount,
     unsyncedCount,
@@ -80,6 +81,26 @@ export default function ProfileModalScreen(): React.JSX.Element {
             {activities.length}
           </Text>
         </View>
+      </View>
+
+      {/* Personal Goals */}
+      <View style={[styles.section, { borderBottomColor: hairline }]}>
+        <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>Personal Goals</Text>
+        <Pressable
+          onPress={() => router.push("/goals")}
+          style={[styles.syncCard, { backgroundColor: chipBg, borderColor: hairline }]}
+        >
+          <Target color={accent} size={18} strokeWidth={1.8} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.syncTitle, { color: palette.textPrimary }]}>
+              {goals.weeklyDistanceKm} km / week · {goals.dailySteps.toLocaleString()} steps / day
+            </Text>
+            <Text style={[styles.syncSub, { color: palette.textMuted }]}>
+              {goals.weeklyActivities} activities / week · Tap to edit targets
+            </Text>
+          </View>
+          <ChevronRight color={palette.textMuted} size={16} />
+        </Pressable>
       </View>
 
       {/* Storage & Optional Cloud Sync */}

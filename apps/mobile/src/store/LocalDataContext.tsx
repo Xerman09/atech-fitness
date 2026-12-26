@@ -9,6 +9,12 @@ export interface LocalProfile {
   city: string;
 }
 
+export interface LocalGoals {
+  weeklyDistanceKm: number;
+  dailySteps: number;
+  weeklyActivities: number;
+}
+
 export interface CloudAccount {
   email: string;
   displayName: string;
@@ -59,17 +65,25 @@ export interface ConnectAccountInput {
 
 interface PersistedLocalStore {
   profile: LocalProfile;
+  goals: LocalGoals;
   activities: LocalActivityItem[];
   cloudAccount: CloudAccount | null;
 }
 
 const STORAGE_KEY = "atech_local_data_v1";
 
+const DEFAULT_GOALS: LocalGoals = {
+  weeklyDistanceKm: 25,
+  dailySteps: 8000,
+  weeklyActivities: 4
+};
+
 const DEFAULT_STORE: PersistedLocalStore = {
   profile: {
     displayName: "Athlete",
     city: "Local Device"
   },
+  goals: DEFAULT_GOALS,
   activities: [],
   cloudAccount: null
 };
@@ -105,6 +119,7 @@ export interface WeekSparkDay {
 export interface LocalDataContextValue {
   profile: LocalProfile;
   profileInitials: string;
+  goals: LocalGoals;
   activities: LocalActivityItem[];
   cloudAccount: CloudAccount | null;
   unsyncedCount: number;
@@ -112,9 +127,12 @@ export interface LocalDataContextValue {
   weeklyDurationSec: number;
   weeklyActivitiesCount: number;
   todaySteps: number;
+  weeklyDistanceProgressPct: number;
+  dailyStepsProgressPct: number;
   weeklySpark: WeekSparkDay[];
   saveLocalActivity: (input: NewActivityInput) => LocalActivityItem;
   updateLocalProfile: (patch: Partial<LocalProfile>) => void;
+  updateLocalGoals: (patch: Partial<LocalGoals>) => void;
   toggleSavedActivity: (id: string) => void;
   connectAndSyncAccount: (input: ConnectAccountInput) => Promise<{ syncedCount: number }>;
   syncPendingActivities: () => Promise<number>;
@@ -140,6 +158,11 @@ export function LocalDataProvider({
           const parsed = JSON.parse(raw) as Partial<PersistedLocalStore>;
           setStore({
             profile: parsed.profile ?? DEFAULT_STORE.profile,
+            goals: {
+              weeklyDistanceKm: parsed.goals?.weeklyDistanceKm ?? DEFAULT_GOALS.weeklyDistanceKm,
+              dailySteps: parsed.goals?.dailySteps ?? DEFAULT_GOALS.dailySteps,
+              weeklyActivities: parsed.goals?.weeklyActivities ?? DEFAULT_GOALS.weeklyActivities
+            },
             activities: Array.isArray(parsed.activities) ? parsed.activities : [],
             cloudAccount: parsed.cloudAccount ?? null
           });
@@ -227,6 +250,26 @@ export function LocalDataProvider({
     });
   };
 
+  const updateLocalGoals = (patch: Partial<LocalGoals>) => {
+    setStore((prev) => ({
+      ...prev,
+      goals: {
+        weeklyDistanceKm:
+          patch.weeklyDistanceKm !== undefined && patch.weeklyDistanceKm > 0
+            ? Math.round(patch.weeklyDistanceKm * 10) / 10
+            : prev.goals.weeklyDistanceKm,
+        dailySteps:
+          patch.dailySteps !== undefined && patch.dailySteps > 0
+            ? Math.round(patch.dailySteps)
+            : prev.goals.dailySteps,
+        weeklyActivities:
+          patch.weeklyActivities !== undefined && patch.weeklyActivities > 0
+            ? Math.round(patch.weeklyActivities)
+            : prev.goals.weeklyActivities
+      }
+    }));
+  };
+
   const toggleSavedActivity = (id: string) => {
     setStore((prev) => ({
       ...prev,
@@ -280,6 +323,7 @@ export function LocalDataProvider({
     setStore((prev) => {
       const initials = getInitials(displayName);
       return {
+        ...prev,
         profile: {
           ...prev.profile,
           displayName
@@ -353,9 +397,19 @@ export function LocalDataProvider({
       pct: dayTotals[idx]! > 0 ? Math.max(20, Math.round((dayTotals[idx]! / maxDayDist) * 100)) : 0
     }));
 
+    const weeklyDistanceProgressPct = Math.min(
+      100,
+      Math.round((weeklyDistanceM / Math.max(store.goals.weeklyDistanceKm * 1000, 1)) * 100)
+    );
+    const dailyStepsProgressPct = Math.min(
+      100,
+      Math.round((todaySteps / Math.max(store.goals.dailySteps, 1)) * 100)
+    );
+
     return {
       profile: store.profile,
       profileInitials: getInitials(store.profile.displayName),
+      goals: store.goals,
       activities: store.activities,
       cloudAccount: store.cloudAccount,
       unsyncedCount: store.activities.filter((a) => a.syncStatus === "local").length,
@@ -363,9 +417,12 @@ export function LocalDataProvider({
       weeklyDurationSec,
       weeklyActivitiesCount: weekActivities.length,
       todaySteps,
+      weeklyDistanceProgressPct,
+      dailyStepsProgressPct,
       weeklySpark,
       saveLocalActivity,
       updateLocalProfile,
+      updateLocalGoals,
       toggleSavedActivity,
       connectAndSyncAccount,
       syncPendingActivities,

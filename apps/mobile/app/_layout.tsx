@@ -58,6 +58,13 @@ function RootNavigator(): React.JSX.Element {
           presentation: "modal"
         }}
       />
+      <Stack.Screen
+        name="goals"
+        options={{
+          title: "Set Goals",
+          presentation: "modal"
+        }}
+      />
     </Stack>
   );
 
