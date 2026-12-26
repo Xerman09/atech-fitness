@@ -186,7 +186,7 @@ export function ActivityFeedList({
   showPersonalSummary?: boolean;
 }): React.JSX.Element {
   const router = useRouter();
-  const { mode, palette: theme, gutterBg, hairline, chipBg } = useMobileTheme();
+  const { mode, isDark, palette: theme, cardBg, gutterBg, hairline, chipBg } = useMobileTheme();
   const [activeFilter, setActiveFilter] = useState<PersonalFilter>(initialFilter);
   const [kudosGiven, setKudosGiven] = useState<Record<string, boolean>>({});
 
@@ -216,7 +216,7 @@ export function ActivityFeedList({
           onPress={() => router.push("/profile")}
           style={[
             styles.snapshotCard,
-            { backgroundColor: theme.surface, borderBottomColor: gutterBg }
+            { backgroundColor: cardBg, borderBottomColor: gutterBg }
           ]}
         >
           <View style={styles.snapshotHeader}>
@@ -257,7 +257,7 @@ export function ActivityFeedList({
       <View
         style={[
           styles.filterBar,
-          { backgroundColor: theme.surface, borderBottomColor: gutterBg }
+          { backgroundColor: cardBg, borderBottomColor: gutterBg }
         ]}
       >
         {FILTERS.map((filter) => {
@@ -268,13 +268,17 @@ export function ActivityFeedList({
               onPress={() => setActiveFilter(filter)}
               style={[
                 styles.filterPill,
-                { backgroundColor: active ? theme.emerald : chipBg }
+                {
+                  backgroundColor: active ? theme.emerald : chipBg,
+                  borderWidth: 1,
+                  borderColor: active ? theme.emerald : hairline
+                }
               ]}
             >
               <Text
                 style={[
                   styles.filterText,
-                  { color: active ? "#FFFFFF" : theme.textSecondary },
+                  { color: active ? (isDark ? "#0F172A" : "#FFFFFF") : theme.textSecondary },
                   active && { fontWeight: "700" }
                 ]}
               >
@@ -302,7 +306,7 @@ export function ActivityFeedList({
           const kudosTotal = item.kudosCount + (liked ? 1 : 0);
 
           return (
-            <View style={[styles.stravaCard, { backgroundColor: theme.surface }]}>
+            <View style={[styles.stravaCard, { backgroundColor: cardBg }]}>
               {/* Clickable top section opens Activity Detail */}
               <Pressable
                 onPress={() =>
@@ -393,19 +397,19 @@ export function ActivityFeedList({
                   <View
                     style={[
                       styles.miniDot,
-                      { backgroundColor: theme.emerald, borderColor: theme.surface }
+                      { backgroundColor: theme.emerald, borderColor: cardBg }
                     ]}
                   />
                   <View
                     style={[
                       styles.miniDot,
-                      { backgroundColor: theme.cyan, borderColor: theme.surface, marginLeft: -6 }
+                      { backgroundColor: theme.cyan, borderColor: cardBg, marginLeft: -6 }
                     ]}
                   />
                   <View
                     style={[
                       styles.miniDot,
-                      { backgroundColor: theme.amber, borderColor: theme.surface, marginLeft: -6 }
+                      { backgroundColor: theme.amber, borderColor: cardBg, marginLeft: -6 }
                     ]}
                   />
                 </View>

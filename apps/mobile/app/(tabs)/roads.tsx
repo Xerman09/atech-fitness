@@ -6,6 +6,7 @@ import {
   PersonalHeatmapView,
   type HeatmapSegment
 } from "../../src/components/PersonalHeatmapView";
+import { useMobileTheme } from "../../src/theme/ThemeContext";
 
 const palette = ATECH_COLORS.dark;
 
@@ -107,6 +108,7 @@ const SAMPLE_HEATMAP_SEGMENTS: HeatmapSegment[] = [
 
 export default function RoadsTabScreen(): React.JSX.Element {
   const [query, setQuery] = useState("");
+  const { palette: theme, chipBg, hairline } = useMobileTheme();
 
   const filteredRoads = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -127,15 +129,19 @@ export default function RoadsTabScreen(): React.JSX.Element {
   const maxKm = Math.max(...SAMPLE_LOGGED_ROADS.map((r) => r.totalKm), 1);
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <View style={styles.searchBar}>
-        <Search color={palette.textMuted} size={16} />
+    <ScrollView
+      style={[styles.screen, { backgroundColor: theme.background }]}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={[styles.searchBar, { backgroundColor: chipBg, borderColor: hairline }]}>
+        <Search color={theme.textMuted} size={16} />
         <TextInput
           value={query}
           onChangeText={setQuery}
           placeholder="Search street, barangay, or city"
-          placeholderTextColor={palette.textMuted}
-          style={styles.searchInput}
+          placeholderTextColor={theme.textMuted}
+          style={[styles.searchInput, { color: theme.textPrimary }]}
           accessibilityLabel="Search logged roads"
         />
       </View>
@@ -147,8 +153,10 @@ export default function RoadsTabScreen(): React.JSX.Element {
       />
 
       <View style={styles.listHeader}>
-        <Text style={styles.listTitle}>Roads Logged</Text>
-        <Text style={styles.listCount}>{filteredRoads.length} streets</Text>
+        <Text style={[styles.listTitle, { color: theme.textPrimary }]}>Roads Logged</Text>
+        <Text style={[styles.listCount, { color: theme.textMuted }]}>
+          {filteredRoads.length} streets
+        </Text>
       </View>
 
       <View style={styles.listWrap}>
@@ -157,21 +165,34 @@ export default function RoadsTabScreen(): React.JSX.Element {
           return (
             <View
               key={road.id}
-              style={[styles.roadRow, index === filteredRoads.length - 1 && { borderBottomWidth: 0 }]}
+              style={[
+                styles.roadRow,
+                { borderBottomColor: hairline },
+                index === filteredRoads.length - 1 && { borderBottomWidth: 0 }
+              ]}
             >
               <View style={styles.roadLeft}>
-                <Text style={styles.roadName}>{road.roadName}</Text>
-                <Text style={styles.roadMeta}>
+                <Text style={[styles.roadName, { color: theme.textPrimary }]}>{road.roadName}</Text>
+                <Text style={[styles.roadMeta, { color: theme.textMuted }]}>
                   {road.barangay} · {road.surface} · {road.totalRuns} runs
                 </Text>
-                <View style={styles.progressTrack}>
-                  <View style={[styles.progressFill, { width: `${pct}%` }]} />
+                <View style={[styles.progressTrack, { backgroundColor: hairline }]}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      { width: `${pct}%`, backgroundColor: theme.emerald }
+                    ]}
+                  />
                 </View>
               </View>
 
               <View style={styles.roadRight}>
-                <Text style={styles.kmValue}>{road.totalKm.toFixed(1)} km</Text>
-                <Text style={styles.elevValue}>+{road.totalElevM} m</Text>
+                <Text style={[styles.kmValue, { color: theme.textPrimary }]}>
+                  {road.totalKm.toFixed(1)} km
+                </Text>
+                <Text style={[styles.elevValue, { color: theme.textMuted }]}>
+                  +{road.totalElevM} m
+                </Text>
               </View>
             </View>
           );
