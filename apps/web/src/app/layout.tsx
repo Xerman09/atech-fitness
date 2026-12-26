@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import React from "react";
 import Link from "next/link";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { LaunchSplash } from "@/components/LaunchSplash";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
@@ -40,6 +41,7 @@ export default function RootLayout({
       className={`dark ${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
     >
       <body className="flex min-h-screen flex-col bg-[#0F172A] text-slate-100 antialiased">
+        <LaunchSplash />
         <SiteHeader />
         <div className="flex-1">{children}</div>
         <footer className="border-t border-slate-800/80 py-6">

@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { LaunchSplash } from "../src/components/LaunchSplash";
 import { ThemeProvider, useMobileTheme } from "../src/theme/ThemeContext";
 
 function RootNavigator(): React.JSX.Element {
@@ -63,16 +64,18 @@ function RootNavigator(): React.JSX.Element {
           ]}
         >
           {stack}
+          <LaunchSplash />
         </View>
       </View>
     );
   }
 
   return (
-    <>
+    <View style={{ flex: 1 }}>
       <StatusBar style={isDark ? "light" : "dark"} backgroundColor={palette.background} />
       {stack}
-    </>
+      <LaunchSplash />
+    </View>
   );
 }
 

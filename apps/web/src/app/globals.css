@@ -90,3 +90,72 @@ html.light .divide-slate-800\/90 > :not([hidden]) ~ :not([hidden]),
 html.light .divide-slate-800\/70 > :not([hidden]) ~ :not([hidden]) {
   border-color: #E2E8F0 !important;
 }
+
+/* Marathon Stride Animated Launch Splash */
+.atech-splash {
+  background-color: #0F172A;
+}
+html.light .atech-splash {
+  background-color: #FFFFFF;
+}
+.atech-runner-ink {
+  fill: #FFFFFF;
+}
+html.light .atech-runner-ink {
+  fill: #0F172A;
+}
+.atech-stride-shadow {
+  background: rgba(0, 0, 0, 0.42);
+  animation: atechShadowPulse 540ms ease-in-out infinite;
+}
+html.light .atech-stride-shadow {
+  background: rgba(15, 23, 42, 0.14);
+}
+.atech-stride-body {
+  transform-origin: 256px 240px;
+  animation: atechBodyStride 540ms ease-in-out infinite;
+}
+.atech-stride-rear {
+  transform-origin: 222px 282px;
+  animation: atechRearLeg 540ms ease-in-out infinite;
+}
+.atech-stride-front {
+  transform-origin: 250px 282px;
+  animation: atechFrontLeg 540ms ease-in-out infinite;
+}
+.atech-track-line-a {
+  animation: atechTrackGlide 600ms linear infinite;
+}
+.atech-track-line-b {
+  animation: atechTrackGlide 600ms linear -300ms infinite;
+}
+.atech-splash-progress {
+  animation: atechProgressFill 1450ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes atechBodyStride {
+  0%, 100% { transform: translateY(4px) rotate(-3deg); }
+  50% { transform: translateY(-16px) rotate(4deg); }
+}
+@keyframes atechRearLeg {
+  0%, 100% { transform: translateY(4px) rotate(-16deg); }
+  50% { transform: translateY(-12px) rotate(14deg); }
+}
+@keyframes atechFrontLeg {
+  0%, 100% { transform: translateY(4px) rotate(14deg); }
+  50% { transform: translateY(-14px) rotate(-18deg); }
+}
+@keyframes atechShadowPulse {
+  0%, 100% { transform: scaleX(1.08); opacity: 0.9; }
+  50% { transform: scaleX(0.7); opacity: 0.4; }
+}
+@keyframes atechTrackGlide {
+  0% { transform: translateX(132px); opacity: 0; }
+  20% { opacity: 0.85; }
+  80% { opacity: 0.85; }
+  100% { transform: translateX(-40px); opacity: 0; }
+}
+@keyframes atechProgressFill {
+  0% { width: 8%; }
+  100% { width: 100%; }
+}
