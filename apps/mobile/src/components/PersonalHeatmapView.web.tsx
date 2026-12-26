@@ -1,8 +1,9 @@
 import React, { useEffect, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ATECH_COLORS, ATECH_RADII, ATECH_SPACING } from "@atech/shared";
-import { ATECH_MAPLIBRE_STYLE_URL, DEFAULT_BAGUIO_CENTER } from "../map/atech-dark-style";
+import { DEFAULT_BAGUIO_CENTER } from "../map/atech-dark-style";
 import type { HeatmapSegment } from "./PersonalHeatmapView";
+import { useMobileTheme } from "../theme/ThemeContext";
 
 const palette = ATECH_COLORS.dark;
 
@@ -18,6 +19,7 @@ export function PersonalHeatmapView({
   segments
 }: PersonalHeatmapViewProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const { mapStyleUrl, palette: theme, hairline } = useMobileTheme();
 
   useEffect(() => {
     let active = true;
@@ -30,7 +32,7 @@ export function PersonalHeatmapView({
 
       const map = new maplibregl.Map({
         container: containerRef.current,
-        style: ATECH_MAPLIBRE_STYLE_URL,
+        style: mapStyleUrl,
         center: DEFAULT_BAGUIO_CENTER,
         zoom: 13.5,
         attributionControl: false
@@ -79,14 +81,14 @@ export function PersonalHeatmapView({
       active = false;
       mapInstance?.remove();
     };
-  }, [segments]);
+  }, [segments, mapStyleUrl]);
 
   return (
-    <View style={styles.wrapper}>
+    <View style={[styles.wrapper, { borderColor: hairline, backgroundColor: theme.background }]}>
       <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
-      <View style={styles.badge}>
-        <Text style={styles.badgeText}>
-          {cityLabel.toUpperCase()} HEATMAP • {totalKm.toFixed(1)} KM
+      <View style={[styles.badge, { backgroundColor: theme.surface, borderColor: hairline }]}>
+        <Text style={[styles.badgeText, { color: theme.textPrimary }]}>
+          {cityLabel.toUpperCase()} HEATMAP · {totalKm.toFixed(1)} KM
         </Text>
       </View>
     </View>

@@ -1,12 +1,9 @@
 import React, { useEffect, useRef } from "react";
 import { StyleSheet, View } from "react-native";
 import type { GpsPoint } from "@atech/shared";
-import {
-  ATECH_MAPLIBRE_STYLE_URL,
-  ATECH_MAP_LAYER_COLORS,
-  DEFAULT_BAGUIO_CENTER
-} from "../map/atech-dark-style";
+import { ATECH_MAP_LAYER_COLORS, DEFAULT_BAGUIO_CENTER } from "../map/atech-dark-style";
 import { buildRouteGeoJson, buildRunnerPointGeoJson } from "../map/geojson";
+import { useMobileTheme } from "../theme/ThemeContext";
 
 export interface LiveVectorMapProps {
   points: GpsPoint[];
@@ -19,6 +16,7 @@ export function LiveVectorMap({
   zoomLevel = 15
 }: LiveVectorMapProps): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const { mapStyleUrl, palette } = useMobileTheme();
 
   useEffect(() => {
     let active = true;
@@ -34,7 +32,7 @@ export function LiveVectorMap({
 
       const map = new maplibregl.Map({
         container: containerRef.current,
-        style: ATECH_MAPLIBRE_STYLE_URL,
+        style: mapStyleUrl,
         center,
         zoom: zoomLevel,
         attributionControl: false
@@ -108,10 +106,10 @@ export function LiveVectorMap({
       active = false;
       mapInstance?.remove();
     };
-  }, [points, zoomLevel]);
+  }, [points, zoomLevel, mapStyleUrl]);
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: palette.background }]}>
       <div ref={containerRef} style={{ width: "100%", height: "100%" }} />
     </View>
   );

@@ -36,3 +36,52 @@
 .maplibregl-ctrl-logo {
   display: none !important;
 }
+
+/* Crisp Light Mode (ATECH Light Slate Tokens) */
+html.light,
+html.light body {
+  background-color: #F8FAFC !important;
+  color: #0F172A !important;
+  color-scheme: light;
+}
+
+html.light header {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  border-color: #E2E8F0 !important;
+}
+
+html.light .text-white,
+html.light .text-slate-100,
+html.light .text-slate-200 {
+  color: #0F172A !important;
+}
+
+html.light .text-slate-300,
+html.light .text-slate-400 {
+  color: #475569 !important;
+}
+
+html.light .bg-\[\#0F172A\],
+html.light .bg-\[\#0B1120\] {
+  background-color: #F8FAFC !important;
+}
+
+html.light .bg-\[\#1E293B\],
+html.light .bg-\[\#1E293B\]\/45,
+html.light .bg-\[\#1E293B\]\/40,
+html.light .bg-\[\#1E293B\]\/35,
+html.light .bg-\[\#1E293B\]\/60 {
+  background-color: #FFFFFF !important;
+}
+
+html.light .border-slate-800,
+html.light .border-slate-800\/90,
+html.light .border-slate-800\/80,
+html.light .border-slate-700,
+html.light .border-slate-700\/90,
+html.light .border-slate-700\/80,
+html.light .divide-slate-800 > :not([hidden]) ~ :not([hidden]),
+html.light .divide-slate-800\/90 > :not([hidden]) ~ :not([hidden]),
+html.light .divide-slate-800\/70 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #E2E8F0 !important;
+}

@@ -1,9 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Svg, { Circle, Defs, Ellipse, Line, LinearGradient, Path, Stop } from "react-native-svg";
-import { ATECH_COLORS } from "@atech/shared";
-
-const palette = ATECH_COLORS.dark;
+import Svg, { Circle, Ellipse, Line, Path } from "react-native-svg";
+import { useMobileTheme } from "../theme/ThemeContext";
 
 export interface RouteMiniMapProps {
   coordinates: [number, number][];
@@ -34,11 +32,17 @@ function buildSmoothPath(pts: [number, number][]): string {
 
 export function RouteMiniMap({
   coordinates,
-  strokeColor = palette.emerald,
+  strokeColor,
   height = 176,
   fullBleed = false,
   roadBadge
 }: RouteMiniMapProps): React.JSX.Element {
+  const { isDark, palette, hairline } = useMobileTheme();
+  const activeStroke = strokeColor ?? palette.emerald;
+  const mapBg = isDark ? "#0B1324" : "#EDF2F7";
+  const contourStroke = isDark ? "rgba(148,163,184,0.07)" : "rgba(15,23,42,0.08)";
+  const badgeBg = isDark ? "rgba(15, 23, 42, 0.84)" : "rgba(255, 255, 255, 0.90)";
+
   const width = 400;
   const padX = 44;
   const padY = 28;
@@ -72,69 +76,54 @@ export function RouteMiniMap({
   const endPt = mapped[mapped.length - 1]!;
 
   return (
-    <View style={[styles.container, fullBleed && styles.fullBleed, { height }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: mapBg, borderColor: hairline, height },
+        fullBleed && styles.fullBleed
+      ]}
+    >
       <Svg width="100%" height="100%" viewBox={`0 0 ${width} ${height}`}>
-        <Defs>
-          <LinearGradient id="stravaMapGrad" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0%" stopColor="#0C1426" />
-            <Stop offset="100%" stopColor="#121E36" />
-          </LinearGradient>
-        </Defs>
+        <Line x1="0" y1={height * 0.25} x2={width} y2={height * 0.42} stroke={contourStroke} strokeWidth="1" />
+        <Line x1="0" y1={height * 0.72} x2={width} y2={height * 0.56} stroke={contourStroke} strokeWidth="1" />
+        <Line x1={width * 0.28} y1="0" x2={width * 0.36} y2={height} stroke={contourStroke} strokeWidth="1" />
+        <Line x1={width * 0.72} y1="0" x2={width * 0.64} y2={height} stroke={contourStroke} strokeWidth="1" />
 
-        {/* Subtle topographic terrain lines + secondary streets */}
-        <Line x1="0" y1={height * 0.25} x2={width} y2={height * 0.42} stroke="rgba(148,163,184,0.06)" strokeWidth="1" />
-        <Line x1="0" y1={height * 0.72} x2={width} y2={height * 0.56} stroke="rgba(148,163,184,0.06)" strokeWidth="1" />
-        <Line x1={width * 0.28} y1="0" x2={width * 0.36} y2={height} stroke="rgba(148,163,184,0.06)" strokeWidth="1" />
-        <Line x1={width * 0.72} y1="0" x2={width * 0.64} y2={height} stroke="rgba(148,163,184,0.06)" strokeWidth="1" />
+        <Ellipse cx={width * 0.68} cy={height * 0.52} rx={155} ry={72} fill="none" stroke={contourStroke} strokeWidth="1" />
+        <Ellipse cx={width * 0.68} cy={height * 0.52} rx={102} ry={46} fill="none" stroke={contourStroke} strokeWidth="1" />
 
-        <Ellipse
-          cx={width * 0.68}
-          cy={height * 0.52}
-          rx={155}
-          ry={72}
-          fill="none"
-          stroke="rgba(148, 163, 184, 0.07)"
-          strokeWidth="1"
-        />
-        <Ellipse
-          cx={width * 0.68}
-          cy={height * 0.52}
-          rx={102}
-          ry={46}
-          fill="none"
-          stroke="rgba(148, 163, 184, 0.06)"
-          strokeWidth="1"
-        />
-
-        {/* Luminous route aura */}
         <Path
           d={smoothD}
           fill="none"
-          stroke={strokeColor}
-          strokeOpacity="0.22"
+          stroke={activeStroke}
+          strokeOpacity={isDark ? "0.22" : "0.18"}
           strokeWidth="12"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-
-        {/* Strava-crisp GPS polyline */}
         <Path
           d={smoothD}
           fill="none"
-          stroke={strokeColor}
+          stroke={activeStroke}
           strokeWidth="3.2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
 
-        {/* Start dot (emerald/white) & Finish dot */}
-        <Circle cx={startPt[0]} cy={startPt[1]} r="5" fill="#10B981" stroke="#F8FAFC" strokeWidth="2" />
-        <Circle cx={endPt[0]} cy={endPt[1]} r="5.5" fill="#0F172A" stroke="#F8FAFC" strokeWidth="2.5" />
+        <Circle cx={startPt[0]} cy={startPt[1]} r="5" fill={palette.emerald} stroke="#FFFFFF" strokeWidth="2" />
+        <Circle
+          cx={endPt[0]}
+          cy={endPt[1]}
+          r="5.5"
+          fill={isDark ? "#0F172A" : "#FFFFFF"}
+          stroke={isDark ? "#F8FAFC" : "#0F172A"}
+          strokeWidth="2.5"
+        />
       </Svg>
 
       {roadBadge && (
-        <View style={styles.roadBadge}>
-          <Text style={styles.roadBadgeText}>{roadBadge}</Text>
+        <View style={[styles.roadBadge, { backgroundColor: badgeBg, borderColor: hairline }]}>
+          <Text style={[styles.roadBadgeText, { color: palette.textSecondary }]}>{roadBadge}</Text>
         </View>
       )}
     </View>
@@ -144,10 +133,8 @@ export function RouteMiniMap({
 const styles = StyleSheet.create({
   container: {
     width: "100%",
-    backgroundColor: "#0B1324",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "rgba(148, 163, 184, 0.10)",
     overflow: "hidden"
   },
   fullBleed: {
@@ -155,22 +142,18 @@ const styles = StyleSheet.create({
     borderLeftWidth: 0,
     borderRightWidth: 0,
     borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: "rgba(148, 163, 184, 0.08)"
+    borderBottomWidth: 1
   },
   roadBadge: {
     position: "absolute",
     left: 12,
     bottom: 10,
-    backgroundColor: "rgba(15, 23, 42, 0.84)",
     borderRadius: 6,
     paddingHorizontal: 8,
     paddingVertical: 4,
-    borderWidth: 1,
-    borderColor: "rgba(148, 163, 184, 0.14)"
+    borderWidth: 1
   },
   roadBadgeText: {
-    color: palette.textSecondary,
     fontSize: 10,
     fontWeight: "600"
   }

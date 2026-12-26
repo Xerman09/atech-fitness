@@ -2,18 +2,8 @@ import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
-import { ATECH_COLORS } from "@atech/shared";
-import {
-  Clock,
-  Disc,
-  Home,
-  Map,
-  Share2,
-  Trophy,
-  User
-} from "lucide-react-native";
-
-const palette = ATECH_COLORS.dark;
+import { Clock, Disc, Home, Map, Moon, Share2, Sun, Trophy, User } from "lucide-react-native";
+import { useMobileTheme } from "../../src/theme/ThemeContext";
 
 const TAB_CONFIG: Record<string, { label: string; Icon: typeof Home; isCenterRecord?: boolean }> = {
   feed: { label: "Home", Icon: Home },
@@ -24,8 +14,10 @@ const TAB_CONFIG: Record<string, { label: string; Icon: typeof Home; isCenterRec
 };
 
 function StravaTabBar({ state, navigation }: BottomTabBarProps): React.JSX.Element {
+  const { palette, tabBarBg, hairline } = useMobileTheme();
+
   return (
-    <View style={styles.tabBarOuter}>
+    <View style={[styles.tabBarOuter, { backgroundColor: tabBarBg, borderTopColor: hairline }]}>
       {state.routes.map((route, index) => {
         const focused = state.index === index;
         const cfg = TAB_CONFIG[route.name] ?? { label: route.name, Icon: Home };
@@ -41,10 +33,30 @@ function StravaTabBar({ state, navigation }: BottomTabBarProps): React.JSX.Eleme
               accessibilityState={{ selected: focused }}
               accessibilityLabel="Record Activity"
             >
-              <View style={[styles.recordCircle, focused && styles.recordCircleActive]}>
-                <View style={styles.recordInnerDot} />
+              <View
+                style={[
+                  styles.recordCircle,
+                  {
+                    borderColor: palette.emerald,
+                    backgroundColor: focused ? palette.emerald : "rgba(16, 185, 129, 0.12)"
+                  }
+                ]}
+              >
+                <View
+                  style={[
+                    styles.recordInnerDot,
+                    { backgroundColor: focused ? "#FFFFFF" : palette.emerald }
+                  ]}
+                />
               </View>
-              <Text style={[styles.tabLabel, focused && styles.tabLabelActive]}>{cfg.label}</Text>
+              <Text
+                style={[
+                  styles.tabLabel,
+                  { color: focused ? palette.emerald : palette.textMuted }
+                ]}
+              >
+                {cfg.label}
+              </Text>
             </Pressable>
           );
         }
@@ -65,7 +77,14 @@ function StravaTabBar({ state, navigation }: BottomTabBarProps): React.JSX.Eleme
               size={21}
               strokeWidth={focused ? 2.2 : 1.7}
             />
-            <Text style={[styles.tabLabel, focused && styles.tabLabelActive]}>{cfg.label}</Text>
+            <Text
+              style={[
+                styles.tabLabel,
+                { color: focused ? palette.emerald : palette.textMuted }
+              ]}
+            >
+              {cfg.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -75,6 +94,7 @@ function StravaTabBar({ state, navigation }: BottomTabBarProps): React.JSX.Eleme
 
 export default function TabsLayout(): React.JSX.Element {
   const router = useRouter();
+  const { isDark, palette, hairline, chipBg, toggleTheme } = useMobileTheme();
 
   return (
     <Tabs
@@ -82,7 +102,7 @@ export default function TabsLayout(): React.JSX.Element {
       screenOptions={{
         headerStyle: {
           backgroundColor: palette.background,
-          borderBottomColor: "rgba(148, 163, 184, 0.10)",
+          borderBottomColor: hairline,
           borderBottomWidth: 1
         },
         headerTitleAlign: "left",
@@ -95,6 +115,17 @@ export default function TabsLayout(): React.JSX.Element {
         headerRight: () => (
           <View style={styles.headerActions}>
             <Pressable
+              onPress={toggleTheme}
+              style={[styles.iconCircle, { backgroundColor: chipBg, borderColor: hairline }]}
+              accessibilityLabel={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            >
+              {isDark ? (
+                <Sun color={palette.amber} size={15} />
+              ) : (
+                <Moon color={palette.textPrimary} size={15} />
+              )}
+            </Pressable>
+            <Pressable
               onPress={() => router.push("/profile")}
               style={styles.headerIconBtn}
               accessibilityLabel="Medals and Challenges"
@@ -103,7 +134,7 @@ export default function TabsLayout(): React.JSX.Element {
             </Pressable>
             <Pressable
               onPress={() => router.push("/profile")}
-              style={styles.avatarBtn}
+              style={[styles.iconCircle, { backgroundColor: chipBg, borderColor: hairline }]}
               accessibilityLabel="Athlete Profile"
             >
               <User color={palette.textPrimary} size={15} />
@@ -125,23 +156,21 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 8,
     marginRight: 16
   },
   headerIconBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center"
-  },
-  avatarBtn: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: palette.surface,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  iconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(148, 163, 184, 0.22)",
     alignItems: "center",
     justifyContent: "center"
   },
@@ -149,9 +178,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-end",
     justifyContent: "space-around",
-    backgroundColor: "#0B1120",
     borderTopWidth: 1,
-    borderTopColor: "rgba(148, 163, 184, 0.12)",
     paddingTop: 8,
     paddingBottom: 11,
     paddingHorizontal: 6
@@ -167,26 +194,16 @@ const styles = StyleSheet.create({
     height: 34,
     borderRadius: 17,
     borderWidth: 2,
-    borderColor: palette.emerald,
-    backgroundColor: "rgba(16, 185, 129, 0.12)",
     alignItems: "center",
     justifyContent: "center"
-  },
-  recordCircleActive: {
-    backgroundColor: palette.emerald
   },
   recordInnerDot: {
     width: 12,
     height: 12,
-    borderRadius: 6,
-    backgroundColor: palette.emerald
+    borderRadius: 6
   },
   tabLabel: {
-    color: palette.textMuted,
     fontSize: 10,
     fontWeight: "600"
-  },
-  tabLabelActive: {
-    color: palette.emerald
   }
 });

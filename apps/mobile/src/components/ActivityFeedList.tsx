@@ -22,6 +22,7 @@ import {
   ThumbsUp
 } from "lucide-react-native";
 import { RouteMiniMap } from "./RouteMiniMap";
+import { useMobileTheme } from "../theme/ThemeContext";
 
 const palette = ATECH_COLORS.dark;
 
@@ -185,6 +186,7 @@ export function ActivityFeedList({
   showPersonalSummary?: boolean;
 }): React.JSX.Element {
   const router = useRouter();
+  const { palette: theme, gutterBg, hairline, chipBg } = useMobileTheme();
   const [activeFilter, setActiveFilter] = useState<PersonalFilter>(initialFilter);
   const [kudosGiven, setKudosGiven] = useState<Record<string, boolean>>({});
 
@@ -210,48 +212,74 @@ export function ActivityFeedList({
   const listHeader = (
     <View>
       {showPersonalSummary && (
-        <Pressable onPress={() => router.push("/profile")} style={styles.snapshotCard}>
+        <Pressable
+          onPress={() => router.push("/profile")}
+          style={[
+            styles.snapshotCard,
+            { backgroundColor: theme.surface, borderBottomColor: gutterBg }
+          ]}
+        >
           <View style={styles.snapshotHeader}>
-            <Text style={styles.snapshotTitle}>Your Weekly Snapshot</Text>
+            <Text style={[styles.snapshotTitle, { color: theme.textPrimary }]}>
+              Your Weekly Snapshot
+            </Text>
             <View style={styles.seeMoreRow}>
-              <Text style={styles.seeMoreText}>Progress</Text>
-              <ChevronRight color={palette.emerald} size={14} />
+              <Text style={[styles.seeMoreText, { color: theme.emerald }]}>Progress</Text>
+              <ChevronRight color={theme.emerald} size={14} />
             </View>
           </View>
 
           <View style={styles.snapshotMetrics}>
             <View style={styles.snapCol}>
-              <Text style={styles.snapLabel}>Activities</Text>
-              <Text style={styles.snapValue}>6</Text>
+              <Text style={[styles.snapLabel, { color: theme.textMuted }]}>Activities</Text>
+              <Text style={[styles.snapValue, { color: theme.textPrimary }]}>6</Text>
             </View>
             <View style={styles.snapCol}>
-              <Text style={styles.snapLabel}>Time</Text>
-              <Text style={styles.snapValue}>4h 13m</Text>
+              <Text style={[styles.snapLabel, { color: theme.textMuted }]}>Time</Text>
+              <Text style={[styles.snapValue, { color: theme.textPrimary }]}>4h 13m</Text>
             </View>
             <View style={styles.snapCol}>
-              <Text style={styles.snapLabel}>Distance</Text>
-              <Text style={styles.snapValue}>42.7 km</Text>
+              <Text style={[styles.snapLabel, { color: theme.textMuted }]}>Distance</Text>
+              <Text style={[styles.snapValue, { color: theme.textPrimary }]}>42.7 km</Text>
             </View>
           </View>
 
-          <View style={styles.goalBarTrack}>
-            <View style={[styles.goalBarFill, { width: "85%" }]} />
+          <View style={[styles.goalBarTrack, { backgroundColor: hairline }]}>
+            <View style={[styles.goalBarFill, { width: "85%", backgroundColor: theme.emerald }]} />
           </View>
-          <Text style={styles.goalCaption}>42.7 / 50 km weekly goal · 43,450 steps</Text>
+          <Text style={[styles.goalCaption, { color: theme.textMuted }]}>
+            42.7 / 50 km weekly goal · 43,450 steps
+          </Text>
         </Pressable>
       )}
 
       {/* Strava Sport Filter Bar */}
-      <View style={styles.filterBar}>
+      <View
+        style={[
+          styles.filterBar,
+          { backgroundColor: theme.surface, borderBottomColor: gutterBg }
+        ]}
+      >
         {FILTERS.map((filter) => {
           const active = filter === activeFilter;
           return (
             <Pressable
               key={filter}
               onPress={() => setActiveFilter(filter)}
-              style={[styles.filterPill, active && styles.filterPillActive]}
+              style={[
+                styles.filterPill,
+                { backgroundColor: active ? theme.emerald : chipBg }
+              ]}
             >
-              <Text style={[styles.filterText, active && styles.filterTextActive]}>{filter}</Text>
+              <Text
+                style={[
+                  styles.filterText,
+                  { color: active ? "#FFFFFF" : theme.textSecondary },
+                  active && { fontWeight: "700" }
+                ]}
+              >
+                {filter}
+              </Text>
             </Pressable>
           );
         })}
@@ -260,7 +288,7 @@ export function ActivityFeedList({
   );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: gutterBg }]}>
       <FlashList
         data={filteredData}
         estimatedItemSize={365}
@@ -273,7 +301,7 @@ export function ActivityFeedList({
           const kudosTotal = item.kudosCount + (liked ? 1 : 0);
 
           return (
-            <View style={styles.stravaCard}>
+            <View style={[styles.stravaCard, { backgroundColor: theme.surface }]}>
               {/* Clickable top section opens Activity Detail */}
               <Pressable
                 onPress={() =>
@@ -283,14 +311,18 @@ export function ActivityFeedList({
               >
                 {/* Strava Author Header */}
                 <View style={styles.authorRow}>
-                  <View style={styles.avatar}>
-                    <Text style={styles.avatarText}>{item.athleteInitials}</Text>
+                  <View style={[styles.avatar, { backgroundColor: chipBg, borderColor: hairline }]}>
+                    <Text style={[styles.avatarText, { color: theme.emerald }]}>
+                      {item.athleteInitials}
+                    </Text>
                   </View>
                   <View style={styles.authorMeta}>
-                    <Text style={styles.authorName}>{item.athleteName}</Text>
+                    <Text style={[styles.authorName, { color: theme.textPrimary }]}>
+                      {item.athleteName}
+                    </Text>
                     <View style={styles.subMetaRow}>
                       <Icon color={color} size={12} />
-                      <Text style={styles.timestamp}>
+                      <Text style={[styles.timestamp, { color: theme.textMuted }]}>
                         {item.timestampLabel} · {item.city}
                       </Text>
                     </View>
@@ -298,35 +330,43 @@ export function ActivityFeedList({
                 </View>
 
                 {/* Bold Activity Title */}
-                <Text style={styles.activityTitle}>{item.title}</Text>
+                <Text style={[styles.activityTitle, { color: theme.textPrimary }]}>
+                  {item.title}
+                </Text>
 
                 {/* Strava 3-Column Metrics */}
                 <View style={styles.statsRow}>
                   <View style={styles.statCol}>
-                    <Text style={styles.statLabel}>Distance</Text>
-                    <Text style={styles.statValue}>{formatDistance(item.distanceM)}</Text>
+                    <Text style={[styles.statLabel, { color: theme.textMuted }]}>Distance</Text>
+                    <Text style={[styles.statValue, { color: theme.textPrimary }]}>
+                      {formatDistance(item.distanceM)}
+                    </Text>
                   </View>
                   <View style={styles.statCol}>
-                    <Text style={styles.statLabel}>
+                    <Text style={[styles.statLabel, { color: theme.textMuted }]}>
                       {item.sport === "walk" ? "Steps" : "Pace"}
                     </Text>
-                    <Text style={styles.statValue}>
+                    <Text style={[styles.statValue, { color: theme.textPrimary }]}>
                       {item.sport === "walk"
                         ? item.steps.toLocaleString()
                         : formatPace(item.avgPaceSecKm)}
                     </Text>
                   </View>
                   <View style={styles.statCol}>
-                    <Text style={styles.statLabel}>Time</Text>
-                    <Text style={styles.statValue}>{formatDuration(item.durationSec)}</Text>
+                    <Text style={[styles.statLabel, { color: theme.textMuted }]}>Time</Text>
+                    <Text style={[styles.statValue, { color: theme.textPrimary }]}>
+                      {formatDuration(item.durationSec)}
+                    </Text>
                   </View>
                 </View>
 
                 {/* Strava Achievement Strip */}
                 {item.achievementLabel && (
                   <View style={styles.achievementRow}>
-                    <Award color={palette.amber} size={14} />
-                    <Text style={styles.achievementText}>{item.achievementLabel}</Text>
+                    <Award color={theme.amber} size={14} />
+                    <Text style={[styles.achievementText, { color: theme.textSecondary }]}>
+                      {item.achievementLabel}
+                    </Text>
                   </View>
                 )}
               </Pressable>
@@ -349,24 +389,46 @@ export function ActivityFeedList({
               {/* Strava Kudos Summary */}
               <View style={styles.kudosSummaryRow}>
                 <View style={styles.miniAvatars}>
-                  <View style={[styles.miniDot, { backgroundColor: palette.emerald }]} />
-                  <View style={[styles.miniDot, { backgroundColor: palette.cyan, marginLeft: -6 }]} />
-                  <View style={[styles.miniDot, { backgroundColor: palette.amber, marginLeft: -6 }]} />
+                  <View
+                    style={[
+                      styles.miniDot,
+                      { backgroundColor: theme.emerald, borderColor: theme.surface }
+                    ]}
+                  />
+                  <View
+                    style={[
+                      styles.miniDot,
+                      { backgroundColor: theme.cyan, borderColor: theme.surface, marginLeft: -6 }
+                    ]}
+                  />
+                  <View
+                    style={[
+                      styles.miniDot,
+                      { backgroundColor: theme.amber, borderColor: theme.surface, marginLeft: -6 }
+                    ]}
+                  />
                 </View>
-                <Text style={styles.kudosSummaryText}>
+                <Text style={[styles.kudosSummaryText, { color: theme.textMuted }]}>
                   {kudosTotal} kudos · {item.commentsCount} comments
                 </Text>
               </View>
 
               {/* Strava 3-Action Footer Bar */}
-              <View style={styles.actionBar}>
+              <View style={[styles.actionBar, { borderTopColor: hairline }]}>
                 <Pressable onPress={() => toggleKudos(item.id)} style={styles.actionBtn}>
                   <ThumbsUp
-                    color={liked ? palette.emerald : palette.textSecondary}
-                    fill={liked ? palette.emerald : "transparent"}
+                    color={liked ? theme.emerald : theme.textSecondary}
+                    fill={liked ? theme.emerald : "transparent"}
                     size={17}
                   />
-                  <Text style={[styles.actionLabel, liked && { color: palette.emerald }]}>Kudos</Text>
+                  <Text
+                    style={[
+                      styles.actionLabel,
+                      { color: liked ? theme.emerald : theme.textSecondary }
+                    ]}
+                  >
+                    Kudos
+                  </Text>
                 </Pressable>
 
                 <Pressable
@@ -375,8 +437,8 @@ export function ActivityFeedList({
                   }
                   style={styles.actionBtn}
                 >
-                  <MessageSquare color={palette.textSecondary} size={17} />
-                  <Text style={styles.actionLabel}>Comment</Text>
+                  <MessageSquare color={theme.textSecondary} size={17} />
+                  <Text style={[styles.actionLabel, { color: theme.textSecondary }]}>Comment</Text>
                 </Pressable>
 
                 <Pressable
@@ -385,8 +447,8 @@ export function ActivityFeedList({
                   }
                   style={styles.actionBtn}
                 >
-                  <Share2 color={palette.textSecondary} size={17} />
-                  <Text style={styles.actionLabel}>Share</Text>
+                  <Share2 color={theme.textSecondary} size={17} />
+                  <Text style={[styles.actionLabel, { color: theme.textSecondary }]}>Share</Text>
                 </Pressable>
               </View>
             </View>

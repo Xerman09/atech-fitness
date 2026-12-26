@@ -2,26 +2,27 @@ import React, { useEffect } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ATECH_COLORS } from "@atech/shared";
+import { ThemeProvider, useMobileTheme } from "../src/theme/ThemeContext";
 
-const palette = ATECH_COLORS.dark;
+function RootNavigator(): React.JSX.Element {
+  const { isDark, palette, hairline, webBackdropBg } = useMobileTheme();
 
-export default function RootLayout(): React.JSX.Element {
   useEffect(() => {
     if (Platform.OS === "web" && typeof document !== "undefined") {
       const styleId = "atech-mobile-web-polish";
-      if (!document.getElementById(styleId)) {
-        const style = document.createElement("style");
+      let style = document.getElementById(styleId) as HTMLStyleElement | null;
+      if (!style) {
+        style = document.createElement("style");
         style.id = styleId;
-        style.textContent = `
-          * { scrollbar-width: none; -ms-overflow-style: none; }
-          *::-webkit-scrollbar { display: none; }
-          body { background: #050811; overflow: hidden; }
-        `;
         document.head.appendChild(style);
       }
+      style.textContent = `
+        * { scrollbar-width: none; -ms-overflow-style: none; }
+        *::-webkit-scrollbar { display: none; }
+        body { background: ${webBackdropBg}; overflow: hidden; }
+      `;
     }
-  }, []);
+  }, [webBackdropBg]);
 
   const stack = (
     <Stack
@@ -53,25 +54,39 @@ export default function RootLayout(): React.JSX.Element {
 
   if (Platform.OS === "web") {
     return (
-      <View style={styles.webBackdrop}>
-        <StatusBar style="light" backgroundColor={palette.background} />
-        <View style={styles.phoneFrame}>{stack}</View>
+      <View style={[styles.webBackdrop, { backgroundColor: webBackdropBg }]}>
+        <StatusBar style={isDark ? "light" : "dark"} backgroundColor={palette.background} />
+        <View
+          style={[
+            styles.phoneFrame,
+            { backgroundColor: palette.background, borderColor: hairline }
+          ]}
+        >
+          {stack}
+        </View>
       </View>
     );
   }
 
   return (
     <>
-      <StatusBar style="light" backgroundColor={palette.background} />
+      <StatusBar style={isDark ? "light" : "dark"} backgroundColor={palette.background} />
       {stack}
     </>
+  );
+}
+
+export default function RootLayout(): React.JSX.Element {
+  return (
+    <ThemeProvider>
+      <RootNavigator />
+    </ThemeProvider>
   );
 }
 
 const styles = StyleSheet.create({
   webBackdrop: {
     flex: 1,
-    backgroundColor: "#050811",
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 14,
@@ -82,10 +97,8 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 420,
     maxHeight: 860,
-    backgroundColor: palette.background,
     borderRadius: 32,
     borderWidth: 1,
-    borderColor: "rgba(148, 163, 184, 0.16)",
     overflow: "hidden"
   }
 });

@@ -16,6 +16,7 @@ export interface PublicRouteViewerProps {
 const DARK_STYLE_URL =
   process.env.NEXT_PUBLIC_MAPLIBRE_STYLE_URL ??
   "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json";
+const LIGHT_STYLE_URL = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json";
 
 export function PublicRouteViewer({
   coordinates,
@@ -30,6 +31,17 @@ export function PublicRouteViewer({
   const [sentKudos, setSentKudos] = useState(false);
   const [copied, setCopied] = useState(false);
   const [hoveredKm, setHoveredKm] = useState<number | null>(null);
+  const [isLightMap, setIsLightMap] = useState(false);
+
+  useEffect(() => {
+    setIsLightMap(document.documentElement.classList.contains("light"));
+    const handler = (e: Event) => {
+      const custom = e as CustomEvent<{ isLight: boolean }>;
+      setIsLightMap(Boolean(custom.detail?.isLight));
+    };
+    window.addEventListener("atech-theme-change", handler);
+    return () => window.removeEventListener("atech-theme-change", handler);
+  }, []);
 
   useEffect(() => {
     if (!mapContainerRef.current || coordinates.length < 2) return;
@@ -41,7 +53,7 @@ export function PublicRouteViewer({
 
     const map = new maplibregl.Map({
       container: mapContainerRef.current,
-      style: DARK_STYLE_URL,
+      style: isLightMap ? LIGHT_STYLE_URL : DARK_STYLE_URL,
       center: coordinates[0],
       zoom: 14,
       attributionControl: false
@@ -138,7 +150,7 @@ export function PublicRouteViewer({
       map.remove();
       mapRef.current = null;
     };
-  }, [coordinates]);
+  }, [coordinates, isLightMap]);
 
   const fitRoute = () => {
     const map = mapRef.current;
