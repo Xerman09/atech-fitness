@@ -225,7 +225,7 @@ export default function AchievementsModalScreen(): React.JSX.Element {
                   tier={badge.tier}
                   motif={badge.motif}
                   unlocked={badge.unlocked}
-                  size={68}
+                  size={84}
                 />
               </View>
 

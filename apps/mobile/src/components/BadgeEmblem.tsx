@@ -1,11 +1,14 @@
 import React from "react";
 import Svg, {
   Circle,
+  ClipPath,
   Defs,
   G,
+  Line,
   LinearGradient,
   Path,
   Polygon,
+  RadialGradient,
   Rect,
   Stop,
   Text as SvgText
@@ -19,75 +22,164 @@ export interface BadgeEmblemProps {
   size?: number;
 }
 
-const TIER_PALETTE: Record<
-  BadgeTier,
-  { rimA: string; rimB: string; core: string; ink: string; accent: string }
-> = {
+interface TierFinish {
+  rim1: string;
+  rim2: string;
+  rim3: string;
+  rim4: string;
+  coreCenter: string;
+  coreEdge: string;
+  ink: string;
+  accent: string;
+  sheen: string;
+}
+
+const TIER_FINISHES: Record<BadgeTier, TierFinish> = {
   bronze: {
-    rimA: "#E7A564",
-    rimB: "#8C4A1C",
-    core: "#151924",
-    ink: "#F6D5B0",
-    accent: "#E7A564"
+    rim1: "#FDE2C4",
+    rim2: "#D98A46",
+    rim3: "#7C3A12",
+    rim4: "#C27234",
+    coreCenter: "#2A1F1B",
+    coreEdge: "#110D0C",
+    ink: "#FFF1E2",
+    accent: "#F2A65A",
+    sheen: "#FFF7ED"
   },
   silver: {
-    rimA: "#F1F5F9",
-    rimB: "#64748B",
-    core: "#111827",
-    ink: "#F8FAFC",
-    accent: "#CBD5E1"
+    rim1: "#FFFFFF",
+    rim2: "#CBD5E1",
+    rim3: "#475569",
+    rim4: "#94A3B8",
+    coreCenter: "#1E293B",
+    coreEdge: "#0B1120",
+    ink: "#FFFFFF",
+    accent: "#CBD5E1",
+    sheen: "#FFFFFF"
   },
   gold: {
-    rimA: "#FDE68A",
-    rimB: "#B45309",
-    core: "#0E1320",
-    ink: "#FEF3C7",
-    accent: "#F59E0B"
+    rim1: "#FEF9C3",
+    rim2: "#F59E0B",
+    rim3: "#92400E",
+    rim4: "#FCD34D",
+    coreCenter: "#271F11",
+    coreEdge: "#0D0B07",
+    ink: "#FEF9C3",
+    accent: "#FBBF24",
+    sheen: "#FEF3C7"
   },
   platinum: {
-    rimA: "#6EE7B7",
-    rimB: "#0284C7",
-    core: "#070C17",
+    rim1: "#ECFEFF",
+    rim2: "#34D399",
+    rim3: "#0369A1",
+    rim4: "#A7F3D0",
+    coreCenter: "#0F262A",
+    coreEdge: "#050A14",
     ink: "#FFFFFF",
-    accent: "#10B981"
+    accent: "#34D399",
+    sheen: "#CCFBF1"
   }
 };
 
-function renderCenterMotif(motif: BadgeMotif, ink: string, accent: string): React.JSX.Element {
-  // Typographic athletic distance medals (5K, 10K, 21K, 42K, 25K, 100K, 500K, 1K)
-  const distanceLabelMap: Partial<Record<BadgeMotif, { main: string; sub?: string }>> = {
-    num_5k: { main: "5K" },
-    num_10k: { main: "10K" },
-    num_21k: { main: "21K", sub: "HALF" },
-    num_42k: { main: "42K", sub: "FULL" },
+function renderTierClipShape(tier: BadgeTier): React.JSX.Element {
+  if (tier === "bronze") {
+    return <Polygon points="60,10 105,35 105,85 60,110 15,85 15,35" />;
+  }
+  if (tier === "silver") {
+    return <Polygon points="41,11 79,11 109,41 109,79 79,109 41,109 11,79 11,41" />;
+  }
+  if (tier === "gold") {
+    return <Circle cx="60" cy="60" r="49" />;
+  }
+  return <Path d="M60 8 L107 29 L99 83 L60 112 L21 83 L13 29 Z" />;
+}
+
+function renderDialTicks(accent: string, unlocked: boolean): React.JSX.Element | null {
+  if (!unlocked) return null;
+  const ticks = [];
+  for (let i = 0; i < 16; i++) {
+    const angle = (i * 22.5 * Math.PI) / 180;
+    const isMajor = i % 4 === 0;
+    const r1 = isMajor ? 36 : 38;
+    const r2 = 41;
+    const x1 = 60 + Math.cos(angle) * r1;
+    const y1 = 60 + Math.sin(angle) * r1;
+    const x2 = 60 + Math.cos(angle) * r2;
+    const y2 = 60 + Math.sin(angle) * r2;
+    ticks.push(
+      <Line
+        key={i}
+        x1={x1.toFixed(1)}
+        y1={y1.toFixed(1)}
+        x2={x2.toFixed(1)}
+        y2={y2.toFixed(1)}
+        stroke={accent}
+        strokeOpacity={isMajor ? "0.55" : "0.24"}
+        strokeWidth={isMajor ? "1.6" : "1"}
+        strokeLinecap="round"
+      />
+    );
+  }
+  return <G>{ticks}</G>;
+}
+
+function renderCenterMotif(
+  motif: BadgeMotif,
+  ink: string,
+  accent: string,
+  unlocked: boolean
+): React.JSX.Element {
+  const numMap: Partial<Record<BadgeMotif, { main: string; sub?: string; crown?: boolean }>> = {
+    num_5k: { main: "5K", sub: "RUN" },
+    num_10k: { main: "10K", sub: "RUN" },
+    num_21k: { main: "21K", sub: "HALF", crown: true },
+    num_42k: { main: "42K", sub: "FULL", crown: true },
     num_25k: { main: "25", sub: "KM" },
     num_100k: { main: "100", sub: "KM" },
-    num_500k: { main: "500", sub: "KM" },
-    num_1000k: { main: "1K", sub: "CLUB" },
+    num_500k: { main: "500", sub: "KM", crown: true },
+    num_1000k: { main: "1K", sub: "LEGEND", crown: true },
     streak_3: { main: "3D", sub: "STREAK" },
     streak_7: { main: "7D", sub: "IRON" },
-    streak_30: { main: "30D", sub: "STREAK" },
+    streak_30: { main: "30D", sub: "STREAK", crown: true },
     pace_6: { main: "<6:00", sub: "/KM" },
-    pace_5: { main: "<5:00", sub: "/KM" },
+    pace_5: { main: "<5:00", sub: "/KM", crown: true },
     roads_5: { main: "5", sub: "ROADS" },
     roads_20: { main: "20", sub: "ROADS" },
     share_1: { main: "1", sub: "SHARE" },
-    share_5: { main: "5", sub: "STORY" },
+    share_5: { main: "5", sub: "STORIES" },
     share_10: { main: "10", sub: "SHARES" },
-    share_25: { main: "25", sub: "AMB" },
+    share_25: { main: "25", sub: "AMB", crown: true },
     invite_1: { main: "+1", sub: "BUDDY" },
-    invite_5: { main: "+5", sub: "CREW" }
+    invite_5: { main: "+5", sub: "CREW", crown: true }
   };
 
-  const label = distanceLabelMap[motif];
+  const label = numMap[motif];
   if (label) {
     return (
       <G>
+        {/* Subtle velocity wing / crown chevron above numerals */}
+        {label.crown ? (
+          <Polygon
+            points="60,30 62.6,35.6 68.6,36.4 64.2,40.4 65.4,46.2 60,43.2 54.6,46.2 55.8,40.4 51.4,36.4 57.4,35.6"
+            fill={accent}
+            opacity={unlocked ? 0.95 : 0.45}
+          />
+        ) : (
+          <Path
+            d="M46 39 L60 33 L74 39"
+            fill="none"
+            stroke={accent}
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            opacity={unlocked ? 0.8 : 0.4}
+          />
+        )}
         <SvgText
           x="60"
-          y={label.sub ? "62" : "68"}
+          y={label.crown ? "67" : "64"}
           fill={ink}
-          fontSize={label.main.length >= 4 ? "20" : "25"}
+          fontSize={label.main.length >= 4 ? "18" : "24"}
           fontWeight="800"
           textAnchor="middle"
         >
@@ -96,23 +188,33 @@ function renderCenterMotif(motif: BadgeMotif, ink: string, accent: string): Reac
         {label.sub && (
           <SvgText
             x="60"
-            y="78"
+            y={label.crown ? "81" : "79"}
             fill={accent}
-            fontSize="9"
+            fontSize="8.5"
             fontWeight="700"
-            letterSpacing="1.2"
+            letterSpacing="1.4"
             textAnchor="middle"
           >
             {label.sub}
           </SvgText>
         )}
+        {/* Hairline underline accent */}
+        <Line
+          x1="46"
+          y1="86"
+          x2="74"
+          y2="86"
+          stroke={accent}
+          strokeOpacity={unlocked ? "0.45" : "0.2"}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
       </G>
     );
   }
 
   switch (motif) {
     case "runner":
-      // Sculpted Marathon Stride miniature mark
       return (
         <G transform="translate(26, 26) scale(0.132)">
           <Circle cx="324" cy="130" r="32" fill={ink} />
@@ -133,36 +235,39 @@ function renderCenterMotif(motif: BadgeMotif, ink: string, accent: string): Reac
     case "steps":
       return (
         <G>
-          <Rect x="44" y="42" width="12" height="22" rx="6" fill={ink} />
-          <Circle cx="50" cy="72" r="5" fill={accent} />
-          <Rect x="64" y="50" width="12" height="22" rx="6" fill={ink} />
-          <Circle cx="70" cy="80" r="5" fill={accent} />
+          <Rect x="43" y="40" width="13" height="23" rx="6.5" fill={ink} />
+          <Circle cx="49.5" cy="72" r="5" fill={accent} />
+          <Rect x="64" y="48" width="13" height="23" rx="6.5" fill={ink} />
+          <Circle cx="70.5" cy="80" r="5" fill={accent} />
         </G>
       );
     case "goal":
       return (
         <G>
-          <Circle cx="60" cy="60" r="22" fill="none" stroke={ink} strokeWidth="4" />
-          <Circle cx="60" cy="60" r="12" fill="none" stroke={accent} strokeWidth="3.5" />
+          <Circle cx="60" cy="60" r="22" fill="none" stroke={ink} strokeWidth="3.8" />
+          <Circle cx="60" cy="60" r="13" fill="none" stroke={accent} strokeWidth="3.2" />
           <Circle cx="60" cy="60" r="4.5" fill={ink} />
+          <Path d="M60 60 L77 43" stroke={accent} strokeWidth="2.8" strokeLinecap="round" />
         </G>
       );
     case "dawn":
       return (
         <G>
-          <Path d="M36 70 H84" stroke={accent} strokeWidth="4" strokeLinecap="round" />
-          <Path d="M44 70 A16 16 0 0 1 76 70 Z" fill={ink} />
-          <Path d="M60 36 V46 M42 46 L48 52 M78 46 L72 52" stroke={accent} strokeWidth="3.5" strokeLinecap="round" />
+          <Path d="M35 72 H85" stroke={accent} strokeWidth="3.5" strokeLinecap="round" />
+          <Path d="M44 72 A16 16 0 0 1 76 72 Z" fill={ink} />
+          <Path
+            d="M60 36 V46 M42 46 L48 52 M78 46 L72 52 M36 60 H42 M78 60 H84"
+            stroke={accent}
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
         </G>
       );
     case "night":
       return (
         <G>
-          <Path
-            d="M68 40 A20 20 0 1 0 78 74 A15 15 0 1 1 68 40 Z"
-            fill={ink}
-          />
-          <Circle cx="76" cy="48" r="3" fill={accent} />
+          <Path d="M68 38 A21 21 0 1 0 79 74 A16 16 0 1 1 68 38 Z" fill={ink} />
+          <Polygon points="76,43 78,48 83,49 79,52 80,57 76,54 72,57 73,52 69,49 74,48" fill={accent} />
         </G>
       );
     case "hill":
@@ -171,8 +276,9 @@ function renderCenterMotif(motif: BadgeMotif, ink: string, accent: string): Reac
     case "trail":
       return (
         <G>
-          <Polygon points="34,78 55,42 74,78" fill={ink} />
-          <Polygon points="56,78 72,50 88,78" fill={accent} />
+          <Polygon points="31,79 54,39 76,79" fill={ink} />
+          <Polygon points="54,39 48,51 54,48 60,51" fill={accent} />
+          <Polygon points="57,79 74,49 90,79" fill={accent} />
         </G>
       );
     case "legend":
@@ -180,20 +286,27 @@ function renderCenterMotif(motif: BadgeMotif, ink: string, accent: string): Reac
       return (
         <G>
           <Polygon
-            points="60,34 67,50 84,52 71,63 75,80 60,71 45,80 49,63 36,52 53,50"
+            points="60,32 67.5,48.5 85.5,50.5 72,62.5 76,80.5 60,71 44,80.5 48,62.5 34.5,50.5 52.5,48.5"
             fill={accent}
           />
-          <Circle cx="60" cy="59" r="6" fill={ink} />
+          <Circle cx="60" cy="58" r="7" fill={ink} />
         </G>
       );
     case "cloud":
       return (
         <G>
           <Path
-            d="M44 72 H76 A10 10 0 0 0 76 52 A14 14 0 0 0 49 48 A11 11 0 0 0 44 72 Z"
+            d="M42 73 H78 A11 11 0 0 0 78 51 A15 15 0 0 0 49 47 A12 12 0 0 0 42 73 Z"
             fill={ink}
           />
-          <Path d="M54 61 L59 66 L68 56" fill="none" stroke={accent} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <Path
+            d="M52 61 L58 67 L69 55"
+            fill="none"
+            stroke={accent}
+            strokeWidth="4.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </G>
       );
     case "flex":
@@ -201,58 +314,89 @@ function renderCenterMotif(motif: BadgeMotif, ink: string, accent: string): Reac
     default:
       return (
         <G>
-          <Circle cx="46" cy="60" r="6" fill={ink} />
-          <Circle cx="72" cy="45" r="6" fill={accent} />
-          <Circle cx="72" cy="75" r="6" fill={accent} />
-          <Path d="M51 57 L67 48 M51 63 L67 72" stroke={ink} strokeWidth="3.5" strokeLinecap="round" />
+          <Circle cx="44" cy="60" r="6.5" fill={ink} />
+          <Circle cx="74" cy="44" r="6.5" fill={accent} />
+          <Circle cx="74" cy="76" r="6.5" fill={accent} />
+          <Path
+            d="M50 57 L68 47 M50 63 L68 73"
+            stroke={ink}
+            strokeWidth="3.5"
+            strokeLinecap="round"
+          />
         </G>
       );
   }
 }
 
 /**
- * Collectible metallic geometric emblem badge (Bronze Hex, Silver Octagon,
- * Gold Championship Medallion, Platinum Diamond Shield).
+ * Luxury multi-layered metallic geometric emblem badge:
+ * - 4-stop forged metallic bevel rim (Bronze Hex, Silver Octagon, Gold Medallion, Platinum Diamond)
+ * - Radial enameled core with precision watch-dial tick marks
+ * - Clipped crystal diagonal specular highlight
+ * - Sculpted embossed matte silhouette when locked
  */
 export function BadgeEmblem({
   tier,
   motif,
   unlocked,
-  size = 64
+  size = 80
 }: BadgeEmblemProps): React.JSX.Element {
-  const colors = TIER_PALETTE[tier];
-  const gradId = `grad-${tier}-${motif}`;
+  const f = TIER_FINISHES[tier];
+  const uid = `${tier}-${motif}-${unlocked ? "u" : "l"}`;
+  const rimGradId = `rim-${uid}`;
+  const coreGradId = `core-${uid}`;
+  const sheenGradId = `sheen-${uid}`;
+  const clipId = `clip-${uid}`;
 
-  const rimStroke = unlocked ? `url(#${gradId})` : "#475569";
-  const coreFill = unlocked ? colors.core : "transparent";
-  const inkColor = unlocked ? colors.ink : "#64748B";
-  const accentColor = unlocked ? colors.accent : "#475569";
+  const rimStroke = unlocked ? `url(#${rimGradId})` : "#64748B";
+  const coreFill = unlocked ? `url(#${coreGradId})` : "rgba(148, 163, 184, 0.08)";
+  const inkColor = unlocked ? f.ink : "#64748B";
+  const accentColor = unlocked ? f.accent : "#64748B";
 
   return (
     <Svg width={size} height={size} viewBox="0 0 120 120">
       <Defs>
-        <LinearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-          <Stop offset="0%" stopColor={colors.rimA} />
-          <Stop offset="100%" stopColor={colors.rimB} />
+        {/* 4-stop CNC-forged metallic bevel gradient */}
+        <LinearGradient id={rimGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+          <Stop offset="0%" stopColor={f.rim1} />
+          <Stop offset="34%" stopColor={f.rim2} />
+          <Stop offset="72%" stopColor={f.rim3} />
+          <Stop offset="100%" stopColor={f.rim4} />
         </LinearGradient>
+
+        {/* Recessed enameled radial depth core */}
+        <RadialGradient id={coreGradId} cx="45%" cy="35%" r="68%">
+          <Stop offset="0%" stopColor={f.coreCenter} />
+          <Stop offset="100%" stopColor={f.coreEdge} />
+        </RadialGradient>
+
+        {/* Diagonal crystal glass sheen */}
+        <LinearGradient id={sheenGradId} x1="0%" y1="0%" x2="80%" y2="100%">
+          <Stop offset="0%" stopColor={f.sheen} stopOpacity="0.24" />
+          <Stop offset="48%" stopColor={f.sheen} stopOpacity="0.04" />
+          <Stop offset="100%" stopColor={f.sheen} stopOpacity="0" />
+        </LinearGradient>
+
+        <ClipPath id={clipId}>{renderTierClipShape(tier)}</ClipPath>
       </Defs>
 
-      {/* Distinct geometric silhouette per tier */}
+      {/* Outer Forged Metallic Silhouette */}
       {tier === "bronze" && (
         <>
           <Polygon
-            points="60,8 106,34 106,86 60,112 14,86 14,34"
+            points="60,7 107,33.5 107,86.5 60,113 13,86.5 13,33.5"
             fill={coreFill}
             stroke={rimStroke}
-            strokeWidth={unlocked ? "6" : "2.5"}
+            strokeWidth={unlocked ? "6.5" : "2"}
+            strokeDasharray={unlocked ? undefined : "4 3"}
             strokeLinejoin="round"
           />
           {unlocked && (
             <Polygon
-              points="60,17 98,39 98,81 60,103 22,81 22,39"
+              points="60,16 99,38 99,82 60,104 21,82 21,38"
               fill="none"
-              stroke={colors.rimA}
-              strokeOpacity="0.28"
+              stroke={f.rim1}
+              strokeOpacity="0.32"
               strokeWidth="1.2"
             />
           )}
@@ -262,18 +406,19 @@ export function BadgeEmblem({
       {tier === "silver" && (
         <>
           <Polygon
-            points="40,10 80,10 110,40 110,80 80,110 40,110 10,80 10,40"
+            points="40,9 80,9 111,40 111,80 80,111 40,111 9,80 9,40"
             fill={coreFill}
             stroke={rimStroke}
-            strokeWidth={unlocked ? "6" : "2.5"}
+            strokeWidth={unlocked ? "6.5" : "2"}
+            strokeDasharray={unlocked ? undefined : "4 3"}
             strokeLinejoin="round"
           />
           {unlocked && (
             <Polygon
-              points="44,19 76,19 101,44 101,76 76,101 44,101 19,76 19,44"
+              points="44,18 76,18 102,44 102,76 76,102 44,102 18,76 18,44"
               fill="none"
-              stroke={colors.rimA}
-              strokeOpacity="0.3"
+              stroke={f.rim1}
+              strokeOpacity="0.35"
               strokeWidth="1.2"
             />
           )}
@@ -285,21 +430,21 @@ export function BadgeEmblem({
           <Circle
             cx="60"
             cy="60"
-            r="50"
+            r="51"
             fill={coreFill}
             stroke={rimStroke}
-            strokeWidth={unlocked ? "7" : "2.5"}
+            strokeWidth={unlocked ? "7" : "2"}
+            strokeDasharray={unlocked ? undefined : "4 3"}
           />
           {unlocked && (
             <Circle
               cx="60"
               cy="60"
-              r="41"
+              r="43"
               fill="none"
-              stroke={colors.rimA}
-              strokeOpacity="0.36"
-              strokeWidth="1.5"
-              strokeDasharray="4 4"
+              stroke={f.rim1}
+              strokeOpacity="0.35"
+              strokeWidth="1.2"
             />
           )}
         </>
@@ -308,17 +453,18 @@ export function BadgeEmblem({
       {tier === "platinum" && (
         <>
           <Path
-            d="M60 6 L108 28 L100 84 L60 114 L20 84 L12 28 Z"
+            d="M60 6 L109 28 L101 84 L60 114 L19 84 L11 28 Z"
             fill={coreFill}
             stroke={rimStroke}
-            strokeWidth={unlocked ? "7" : "2.5"}
+            strokeWidth={unlocked ? "7" : "2"}
+            strokeDasharray={unlocked ? undefined : "4 3"}
             strokeLinejoin="round"
           />
           {unlocked && (
             <Path
-              d="M60 16 L98 34 L91 79 L60 103 L29 79 L22 34 Z"
+              d="M60 15 L99 33 L92 80 L60 104 L28 80 L21 33 Z"
               fill="none"
-              stroke={colors.rimA}
+              stroke={f.rim1}
               strokeOpacity="0.45"
               strokeWidth="1.4"
             />
@@ -326,8 +472,16 @@ export function BadgeEmblem({
         </>
       )}
 
-      {/* Bespoke geometric center emblem */}
-      <G opacity={unlocked ? 1 : 0.45}>{renderCenterMotif(motif, inkColor, accentColor)}</G>
+      {/* Clipped interior lighting + watch-dial ticks + sculpted emblem */}
+      <G clipPath={`url(#${clipId})`}>
+        {unlocked && (
+          <Path d="M0 0 L120 0 L120 46 Q60 72 0 56 Z" fill={`url(#${sheenGradId})`} />
+        )}
+        {renderDialTicks(f.accent, unlocked)}
+        <G opacity={unlocked ? 1 : 0.45}>
+          {renderCenterMotif(motif, inkColor, accentColor, unlocked)}
+        </G>
+      </G>
     </Svg>
   );
 }
