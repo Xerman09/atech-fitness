@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { ATECH_SPACING, ATECH_TYPOGRAPHY, formatDistance } from "@atech/shared";
-import { ChevronRight, Cloud, HardDrive, Shield, Target } from "lucide-react-native";
+import { Award, ChevronRight, Cloud, HardDrive, Shield, Target } from "lucide-react-native";
 import { useLocalData } from "../src/store/LocalDataContext";
 import { useMobileTheme } from "../src/theme/ThemeContext";
 
@@ -18,6 +18,7 @@ export default function ProfileModalScreen(): React.JSX.Element {
     unsyncedCount,
     weeklyDistanceM,
     todaySteps,
+    gamification,
     updateLocalProfile
   } = useLocalData();
 
@@ -81,6 +82,28 @@ export default function ProfileModalScreen(): React.JSX.Element {
             {activities.length}
           </Text>
         </View>
+      </View>
+
+      {/* Achievements & XP */}
+      <View style={[styles.section, { borderBottomColor: hairline }]}>
+        <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+          Rank, Quests & Badges
+        </Text>
+        <Pressable
+          onPress={() => router.push("/achievements")}
+          style={[styles.syncCard, { backgroundColor: chipBg, borderColor: hairline }]}
+        >
+          <Award color={accent} size={18} strokeWidth={1.8} />
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.syncTitle, { color: palette.textPrimary }]}>
+              Level {gamification.level} · {gamification.rankTitle} ({gamification.totalXp.toLocaleString()} XP)
+            </Text>
+            <Text style={[styles.syncSub, { color: palette.textMuted }]}>
+              {gamification.streakDays}d streak · {gamification.unlockedBadgesCount}/{gamification.badges.length} badges unlocked
+            </Text>
+          </View>
+          <ChevronRight color={palette.textMuted} size={16} />
+        </Pressable>
       </View>
 
       {/* Personal Goals */}

@@ -130,6 +130,67 @@ export interface WeekSparkDay {
   pct: number;
 }
 
+export interface AthleteBadge {
+  id: string;
+  title: string;
+  requirement: string;
+  xpBonus: number;
+  unlocked: boolean;
+  icon: "footprints" | "flame" | "award" | "mountain" | "target" | "trophy";
+}
+
+export interface GamificationStats {
+  totalXp: number;
+  level: number;
+  rankTitle: string;
+  xpIntoLevel: number;
+  xpForNextLevel: number;
+  levelProgressPct: number;
+  streakDays: number;
+  unlockedBadgesCount: number;
+  badges: AthleteBadge[];
+}
+
+export function calculateActivityXp(act: {
+  distanceM: number;
+  elevationGainM: number;
+}): number {
+  const distXp = Math.round((act.distanceM / 1000) * 100);
+  const elevXp = Math.round((act.elevationGainM / 100) * 25);
+  return 50 + distXp + elevXp;
+}
+
+function getRankForLevel(level: number): string {
+  if (level >= 5) return "Apex Finisher";
+  if (level === 4) return "Half Marathoner";
+  if (level === 3) return "Trailblazer";
+  if (level === 2) return "Strider";
+  return "Pacer";
+}
+
+function computeStreakDays(activities: LocalActivityItem[]): number {
+  if (activities.length === 0) return 0;
+  const uniqueDays = Array.from(
+    new Set(
+      activities.map((a) => {
+        const d = new Date(a.recordedAtIso);
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      })
+    )
+  ).sort((a, b) => b - a);
+
+  let streak = 1;
+  for (let i = 1; i < uniqueDays.length; i++) {
+    const diffDays = Math.round((uniqueDays[i - 1]! - uniqueDays[i]!) / (24 * 60 * 60 * 1000));
+    if (diffDays === 1) {
+      streak++;
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
 export interface LocalDataContextValue {
   profile: LocalProfile;
   profileInitials: string;
@@ -144,6 +205,7 @@ export interface LocalDataContextValue {
   weeklyDistanceProgressPct: number;
   dailyStepsProgressPct: number;
   weeklySpark: WeekSparkDay[];
+  gamification: GamificationStats;
   saveLocalActivity: (input: NewActivityInput) => LocalActivityItem;
   updateLocalProfile: (patch: Partial<LocalProfile>) => void;
   updateLocalGoals: (patch: Partial<LocalGoals>) => void;
@@ -456,6 +518,82 @@ export function LocalDataProvider({
       Math.round((todaySteps / Math.max(store.goals.dailySteps, 1)) * 100)
     );
 
+    // Gamification: live XP, Level, Streak, and Milestone Badges from real local activities
+    const lifetimeDistM = store.activities.reduce((sum, a) => sum + a.distanceM, 0);
+    const lifetimeElevM = store.activities.reduce((sum, a) => sum + a.elevationGainM, 0);
+    const streakDays = computeStreakDays(store.activities);
+
+    const badges: AthleteBadge[] = [
+      {
+        id: "first-stride",
+        title: "First Stride",
+        requirement: "Complete 1 activity",
+        xpBonus: 100,
+        unlocked: store.activities.length >= 1,
+        icon: "footprints"
+      },
+      {
+        id: "5k-club",
+        title: "5K Club",
+        requirement: "Log 5 km total",
+        xpBonus: 150,
+        unlocked: lifetimeDistM >= 5000,
+        icon: "award"
+      },
+      {
+        id: "10k-finisher",
+        title: "10K Finisher",
+        requirement: "Log 10 km total",
+        xpBonus: 250,
+        unlocked: lifetimeDistM >= 10000,
+        icon: "trophy"
+      },
+      {
+        id: "step-crusher",
+        title: "Step Crusher",
+        requirement: `Hit ${store.goals.dailySteps.toLocaleString()} steps/day`,
+        xpBonus: 150,
+        unlocked: todaySteps >= store.goals.dailySteps,
+        icon: "flame"
+      },
+      {
+        id: "hill-climber",
+        title: "Hill Climber",
+        requirement: "Climb 100m total",
+        xpBonus: 150,
+        unlocked: lifetimeElevM >= 100,
+        icon: "mountain"
+      },
+      {
+        id: "weekly-goal",
+        title: "Goal Finisher",
+        requirement: `Hit ${store.goals.weeklyDistanceKm} km/wk`,
+        xpBonus: 300,
+        unlocked: weeklyDistanceProgressPct >= 100,
+        icon: "target"
+      }
+    ];
+
+    const activityXp = store.activities.reduce((sum, a) => sum + calculateActivityXp(a), 0);
+    const badgeXp = badges.reduce((sum, b) => sum + (b.unlocked ? b.xpBonus : 0), 0);
+    const totalXp = activityXp + badgeXp;
+    const xpPerLevel = 500;
+    const level = Math.floor(totalXp / xpPerLevel) + 1;
+    const xpIntoLevel = totalXp % xpPerLevel;
+    const levelProgressPct = Math.round((xpIntoLevel / xpPerLevel) * 100);
+
+    const gamification: GamificationStats = {
+      totalXp,
+      level,
+      rankTitle: getRankForLevel(level),
+      xpIntoLevel,
+      xpForNextLevel: xpPerLevel,
+      levelProgressPct,
+      streakDays,
+      unlockedBadgesCount: badges.filter((b) => b.unlocked).length,
+      badges
+    };
+
     return {
       profile: store.profile,
       profileInitials: getInitials(store.profile.displayName),
@@ -470,6 +608,7 @@ export function LocalDataProvider({
       weeklyDistanceProgressPct,
       dailyStepsProgressPct,
       weeklySpark,
+      gamification,
       saveLocalActivity,
       updateLocalProfile,
       updateLocalGoals,

@@ -65,6 +65,13 @@ function RootNavigator(): React.JSX.Element {
           presentation: "modal"
         }}
       />
+      <Stack.Screen
+        name="achievements"
+        options={{
+          title: "Achievements & XP",
+          presentation: "modal"
+        }}
+      />
     </Stack>
   );
 

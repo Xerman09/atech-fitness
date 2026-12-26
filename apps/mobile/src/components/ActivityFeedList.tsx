@@ -10,8 +10,10 @@ import {
 } from "@atech/shared";
 import {
   Activity,
+  Award,
   ChevronRight,
   Cloud,
+  Flame,
   Footprints,
   HardDrive,
   MessageSquare,
@@ -19,10 +21,15 @@ import {
   Play,
   Share2,
   Target,
-  ThumbsUp
+  ThumbsUp,
+  Zap
 } from "lucide-react-native";
 import { RouteMiniMap } from "./RouteMiniMap";
-import { useLocalData, type LocalActivityItem } from "../store/LocalDataContext";
+import {
+  calculateActivityXp,
+  useLocalData,
+  type LocalActivityItem
+} from "../store/LocalDataContext";
 import { useMobileTheme } from "../theme/ThemeContext";
 
 export type PersonalFilter = "All" | "Walks" | "Runs" | "Trails" | "Saved";
@@ -198,7 +205,8 @@ export function ActivityFeedList({
     weeklyActivitiesCount,
     todaySteps,
     weeklyDistanceProgressPct,
-    weeklySpark
+    weeklySpark,
+    gamification
   } = useLocalData();
   const [activeFilter, setActiveFilter] = useState<PersonalFilter>(initialFilter);
   const [kudosGiven, setKudosGiven] = useState<Record<string, boolean>>({});
@@ -240,11 +248,18 @@ export function ActivityFeedList({
                 </Text>
               </View>
               <View style={styles.heroIdentityMeta}>
-                <Text style={[styles.heroName, { color: theme.textPrimary }]}>
-                  {profile.displayName}
-                </Text>
+                <View style={styles.heroNameRow}>
+                  <Text style={[styles.heroName, { color: theme.textPrimary }]}>
+                    {profile.displayName}
+                  </Text>
+                  <View style={[styles.levelBadge, { backgroundColor: chipBg, borderColor: hairline }]}>
+                    <Text style={[styles.levelBadgeText, { color: routeColor }]}>
+                      LVL {gamification.level}
+                    </Text>
+                  </View>
+                </View>
                 <Text style={[styles.heroSub, { color: theme.textMuted }]}>
-                  {profile.city} ·{" "}
+                  {gamification.rankTitle} ·{" "}
                   {cloudAccount ? cloudAccount.email : "Stored on this device"}
                 </Text>
               </View>
@@ -305,6 +320,40 @@ export function ActivityFeedList({
               </Text>
             </View>
           </View>
+
+          {/* Gamification Strip: Streak, XP & Badges */}
+          <Pressable
+            onPress={() => router.push("/achievements")}
+            style={[styles.gamifyStrip, { borderBottomColor: hairline }]}
+            accessibilityLabel="View achievements, XP, and quests"
+          >
+            <View style={styles.gamifyPillGroup}>
+              <View style={styles.gamifyStat}>
+                <Flame color={isDark ? theme.amber : "#D97706"} size={13} strokeWidth={2} />
+                <Text style={[styles.gamifyStatText, { color: theme.textPrimary }]}>
+                  {gamification.streakDays}d
+                </Text>
+              </View>
+              <View style={[styles.gamifyDot, { backgroundColor: hairline }]} />
+              <View style={styles.gamifyStat}>
+                <Zap color={routeColor} size={13} strokeWidth={2} />
+                <Text style={[styles.gamifyStatText, { color: theme.textPrimary }]}>
+                  {gamification.totalXp.toLocaleString()} XP
+                </Text>
+              </View>
+              <View style={[styles.gamifyDot, { backgroundColor: hairline }]} />
+              <View style={styles.gamifyStat}>
+                <Award color={theme.textSecondary} size={13} strokeWidth={1.9} />
+                <Text style={[styles.gamifyStatText, { color: theme.textSecondary }]}>
+                  {gamification.unlockedBadgesCount}/{gamification.badges.length}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.gamifyRight}>
+              <Text style={[styles.gamifyLink, { color: routeColor }]}>Quests</Text>
+              <ChevronRight color={routeColor} size={13} />
+            </View>
+          </Pressable>
 
           {/* Compact User Goal Strip */}
           <Pressable
@@ -482,15 +531,22 @@ export function ActivityFeedList({
                       </Text>
                     </View>
                   </View>
-                  <View style={[styles.statusTag, { backgroundColor: chipBg }]}>
-                    <Text
-                      style={[
-                        styles.statusTagText,
-                        { color: item.syncStatus === "synced" ? routeColor : theme.textMuted }
-                      ]}
-                    >
-                      {item.syncStatus === "synced" ? "Synced" : "Local"}
-                    </Text>
+                  <View style={styles.cardTagGroup}>
+                    <View style={[styles.statusTag, { backgroundColor: chipBg }]}>
+                      <Text style={[styles.statusTagText, { color: routeColor }]}>
+                        +{calculateActivityXp(item)} XP
+                      </Text>
+                    </View>
+                    <View style={[styles.statusTag, { backgroundColor: chipBg }]}>
+                      <Text
+                        style={[
+                          styles.statusTagText,
+                          { color: item.syncStatus === "synced" ? routeColor : theme.textMuted }
+                        ]}
+                      >
+                        {item.syncStatus === "synced" ? "Synced" : "Local"}
+                      </Text>
+                    </View>
                   </View>
                 </View>
 
@@ -702,6 +758,63 @@ const styles = StyleSheet.create({
   },
   heroIdentityMeta: {
     flex: 1
+  },
+  heroNameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7
+  },
+  levelBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1
+  },
+  levelBadgeText: {
+    fontSize: 10,
+    fontWeight: "700",
+    letterSpacing: 0.4,
+    ...ATECH_TYPOGRAPHY.tabularNumsNative
+  },
+  gamifyStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 11,
+    borderBottomWidth: 1
+  },
+  gamifyPillGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10
+  },
+  gamifyStat: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4
+  },
+  gamifyStatText: {
+    fontSize: 12,
+    fontWeight: "600",
+    ...ATECH_TYPOGRAPHY.tabularNumsNative
+  },
+  gamifyDot: {
+    width: 1,
+    height: 12
+  },
+  gamifyRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 2
+  },
+  gamifyLink: {
+    fontSize: 12,
+    fontWeight: "600"
+  },
+  cardTagGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5
   },
   heroName: {
     fontSize: 19,
