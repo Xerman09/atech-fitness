@@ -253,21 +253,51 @@ function renderCenterMotif(
     case "dawn":
       return (
         <G>
-          <Path d="M35 72 H85" stroke={accent} strokeWidth="3.5" strokeLinecap="round" />
-          <Path d="M44 72 A16 16 0 0 1 76 72 Z" fill={ink} />
-          <Path
-            d="M60 36 V46 M42 46 L48 52 M78 46 L72 52 M36 60 H42 M78 60 H84"
-            stroke={accent}
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
+          {/* Bold sculpted sunburst rays */}
+          <Polygon points="60,24 63.5,35 56.5,35" fill={accent} />
+          <Polygon points="37,33 46.5,40.5 41.5,45.5" fill={accent} />
+          <Polygon points="83,33 78.5,45.5 73.5,40.5" fill={accent} />
+          <Polygon points="28,53 39,51 39,57" fill={accent} />
+          <Polygon points="92,53 81,57 81,51" fill={accent} />
+          {/* Luminous rising sun dome */}
+          <Path d="M40 66 A20 20 0 0 1 80 66 Z" fill={ink} />
+          <Path d="M46 66 A14 14 0 0 1 74 66 Z" fill={accent} opacity={unlocked ? 0.55 : 0.35} />
+          {/* Sculpted horizon ridge & sunrise bar */}
+          <Rect x="29" y="66" width="62" height="4.5" rx="2.25" fill={accent} />
+          <Rect x="39" y="74" width="42" height="3" rx="1.5" fill={ink} opacity={0.55} />
+          <SvgText
+            x="60"
+            y="89"
+            fill={accent}
+            fontSize="8.5"
+            fontWeight="800"
+            letterSpacing="1.3"
+            textAnchor="middle"
+          >
+            &lt;6AM
+          </SvgText>
         </G>
       );
     case "night":
       return (
         <G>
-          <Path d="M68 38 A21 21 0 1 0 79 74 A16 16 0 1 1 68 38 Z" fill={ink} />
-          <Polygon points="76,43 78,48 83,49 79,52 80,57 76,54 72,57 73,52 69,49 74,48" fill={accent} />
+          <Path d="M66 31 A22 22 0 1 0 80 69 A17 17 0 1 1 66 31 Z" fill={ink} />
+          <Polygon
+            points="77,36 79.2,41.5 85,42.2 80.6,46 81.8,51.6 77,48.6 72.2,51.6 73.4,46 69,42.2 74.8,41.5"
+            fill={accent}
+          />
+          <Circle cx="84" cy="58" r="2.6" fill={accent} />
+          <SvgText
+            x="60"
+            y="88"
+            fill={accent}
+            fontSize="8.5"
+            fontWeight="800"
+            letterSpacing="1.3"
+            textAnchor="middle"
+          >
+            &gt;8PM
+          </SvgText>
         </G>
       );
     case "hill":
