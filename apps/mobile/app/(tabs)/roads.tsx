@@ -1,14 +1,12 @@
 import React, { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { ATECH_COLORS, ATECH_SPACING, ATECH_TYPOGRAPHY } from "@atech/shared";
-import { Search } from "lucide-react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ATECH_SPACING, ATECH_TYPOGRAPHY } from "@atech/shared";
+import { Bookmark, Crosshair, Layers, Play, Search, Share2 } from "lucide-react-native";
 import {
   PersonalHeatmapView,
   type HeatmapSegment
 } from "../../src/components/PersonalHeatmapView";
 import { useMobileTheme } from "../../src/theme/ThemeContext";
-
-const palette = ATECH_COLORS.dark;
 
 interface LoggedRoadItem {
   id: string;
@@ -108,7 +106,9 @@ const SAMPLE_HEATMAP_SEGMENTS: HeatmapSegment[] = [
 
 export default function RoadsTabScreen(): React.JSX.Element {
   const [query, setQuery] = useState("");
-  const { palette: theme, chipBg, hairline } = useMobileTheme();
+  const [is3d, setIs3d] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const { isDark, palette, cardBg, chipBg, hairline } = useMobileTheme();
 
   const filteredRoads = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -127,39 +127,100 @@ export default function RoadsTabScreen(): React.JSX.Element {
     []
   );
   const maxKm = Math.max(...SAMPLE_LOGGED_ROADS.map((r) => r.totalKm), 1);
+  const fabBg = isDark ? "rgba(15, 23, 42, 0.92)" : "rgba(255, 255, 255, 0.95)";
 
   return (
     <ScrollView
-      style={[styles.screen, { backgroundColor: theme.background }]}
-      contentContainerStyle={styles.content}
+      style={[styles.screen, { backgroundColor: cardBg }]}
       showsVerticalScrollIndicator={false}
     >
-      <View style={[styles.searchBar, { backgroundColor: chipBg, borderColor: hairline }]}>
-        <Search color={theme.textMuted} size={16} />
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search street, barangay, or city"
-          placeholderTextColor={theme.textMuted}
-          style={[styles.searchInput, { color: theme.textPrimary }]}
-          accessibilityLabel="Search logged roads"
+      {/* Strava-style Map Hero with Floating Right-Side Circular Controls */}
+      <View style={styles.mapHero}>
+        <PersonalHeatmapView
+          cityLabel="Baguio"
+          totalKm={totalKm}
+          segments={SAMPLE_HEATMAP_SEGMENTS}
         />
+
+        <View style={styles.floatingTools}>
+          <Pressable
+            style={[styles.fab, { backgroundColor: fabBg, borderColor: hairline }]}
+            accessibilityLabel="Map Layers"
+          >
+            <Layers color={palette.textPrimary} size={16} />
+          </Pressable>
+          <Pressable
+            onPress={() => setIs3d((v) => !v)}
+            style={[
+              styles.fab,
+              {
+                backgroundColor: is3d ? palette.emerald : fabBg,
+                borderColor: is3d ? palette.emerald : hairline
+              }
+            ]}
+            accessibilityLabel="Toggle 3D Terrain"
+          >
+            <Text
+              style={[
+                styles.fab3dText,
+                { color: is3d ? "#FFFFFF" : palette.textPrimary }
+              ]}
+            >
+              3D
+            </Text>
+          </Pressable>
+          <Pressable
+            style={[styles.fab, { backgroundColor: fabBg, borderColor: hairline }]}
+            accessibilityLabel="Center on Location"
+          >
+            <Crosshair color={palette.textPrimary} size={16} />
+          </Pressable>
+          <Pressable
+            style={[styles.fab, { backgroundColor: fabBg, borderColor: hairline }]}
+            accessibilityLabel="Replay Route"
+          >
+            <Play color={palette.textPrimary} size={15} />
+          </Pressable>
+        </View>
       </View>
 
-      <PersonalHeatmapView
-        cityLabel="Baguio"
-        totalKm={totalKm}
-        segments={SAMPLE_HEATMAP_SEGMENTS}
-      />
+      {/* Strava-style Bottom Sheet Surface */}
+      <View style={[styles.sheet, { backgroundColor: cardBg, borderTopColor: hairline }]}>
+        <View style={[styles.grabber, { backgroundColor: hairline }]} />
 
-      <View style={styles.listHeader}>
-        <Text style={[styles.listTitle, { color: theme.textPrimary }]}>Roads Logged</Text>
-        <Text style={[styles.listCount, { color: theme.textMuted }]}>
-          {filteredRoads.length} streets
-        </Text>
-      </View>
+        <View style={styles.sheetTopRow}>
+          <View>
+            <Text style={[styles.sheetTitle, { color: palette.textPrimary }]}>Baguio City</Text>
+            <Text style={[styles.sheetSub, { color: palette.textMuted }]}>
+              {totalKm.toFixed(1)} km logged · {filteredRoads.length} roads
+            </Text>
+          </View>
+          <View style={styles.sheetActions}>
+            <Pressable onPress={() => setSaved((v) => !v)} style={styles.sheetIconBtn}>
+              <Bookmark
+                color={saved ? palette.emerald : palette.textSecondary}
+                fill={saved ? palette.emerald : "transparent"}
+                size={18}
+              />
+            </Pressable>
+            <Pressable style={styles.sheetIconBtn}>
+              <Share2 color={palette.textSecondary} size={18} />
+            </Pressable>
+          </View>
+        </View>
 
-      <View style={styles.listWrap}>
+        <View style={[styles.searchBar, { backgroundColor: chipBg, borderColor: hairline }]}>
+          <Search color={palette.textMuted} size={15} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search street, barangay, or trail"
+            placeholderTextColor={palette.textMuted}
+            style={[styles.searchInput, { color: palette.textPrimary }]}
+            accessibilityLabel="Search logged roads"
+          />
+        </View>
+
         {filteredRoads.map((road, index) => {
           const pct = Math.max(18, Math.round((road.totalKm / maxKm) * 100));
           return (
@@ -172,25 +233,27 @@ export default function RoadsTabScreen(): React.JSX.Element {
               ]}
             >
               <View style={styles.roadLeft}>
-                <Text style={[styles.roadName, { color: theme.textPrimary }]}>{road.roadName}</Text>
-                <Text style={[styles.roadMeta, { color: theme.textMuted }]}>
+                <Text style={[styles.roadName, { color: palette.textPrimary }]}>
+                  {road.roadName}
+                </Text>
+                <Text style={[styles.roadMeta, { color: palette.textMuted }]}>
                   {road.barangay} · {road.surface} · {road.totalRuns} runs
                 </Text>
                 <View style={[styles.progressTrack, { backgroundColor: hairline }]}>
                   <View
                     style={[
                       styles.progressFill,
-                      { width: `${pct}%`, backgroundColor: theme.emerald }
+                      { width: `${pct}%`, backgroundColor: palette.emerald }
                     ]}
                   />
                 </View>
               </View>
 
               <View style={styles.roadRight}>
-                <Text style={[styles.kmValue, { color: theme.textPrimary }]}>
+                <Text style={[styles.kmValue, { color: palette.textPrimary }]}>
                   {road.totalKm.toFixed(1)} km
                 </Text>
-                <Text style={[styles.elevValue, { color: theme.textMuted }]}>
+                <Text style={[styles.elevValue, { color: palette.textMuted }]}>
                   +{road.totalElevM} m
                 </Text>
               </View>
@@ -204,69 +267,102 @@ export default function RoadsTabScreen(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   screen: {
-    flex: 1,
-    backgroundColor: palette.background
+    flex: 1
   },
-  content: {
+  mapHero: {
+    position: "relative",
+    paddingHorizontal: ATECH_SPACING.md,
+    paddingTop: 10
+  },
+  floatingTools: {
+    position: "absolute",
+    right: 24,
+    top: 20,
+    gap: 8
+  },
+  fab: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  fab3dText: {
+    fontSize: 11,
+    fontWeight: "800"
+  },
+  sheet: {
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderTopWidth: 1,
     paddingHorizontal: ATECH_SPACING.lg,
-    paddingTop: 14,
-    paddingBottom: 32
+    paddingTop: 10,
+    paddingBottom: 28
+  },
+  grabber: {
+    width: 36,
+    height: 4,
+    borderRadius: 2,
+    alignSelf: "center",
+    marginBottom: 14
+  },
+  sheetTopRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+    marginBottom: 14
+  },
+  sheetTitle: {
+    fontSize: 22,
+    fontWeight: "700",
+    letterSpacing: -0.4
+  },
+  sheetSub: {
+    fontSize: 12,
+    marginTop: 2
+  },
+  sheetActions: {
+    flexDirection: "row",
+    gap: 6
+  },
+  sheetIconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: "center",
+    justifyContent: "center"
   },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    backgroundColor: "rgba(30, 41, 59, 0.65)",
+    gap: 8,
     borderWidth: 1,
-    borderColor: "rgba(148, 163, 184, 0.12)",
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    height: 42,
-    marginBottom: 14
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    height: 38,
+    marginBottom: 10
   },
   searchInput: {
     flex: 1,
-    color: palette.textPrimary,
-    fontSize: 14
-  },
-  listHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "baseline",
-    marginTop: 6,
-    marginBottom: 4
-  },
-  listTitle: {
-    color: palette.textPrimary,
-    fontSize: 15,
-    fontWeight: "600"
-  },
-  listCount: {
-    color: palette.textMuted,
-    fontSize: 12
-  },
-  listWrap: {
-    marginTop: 4
+    fontSize: 13
   },
   roadRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(148, 163, 184, 0.10)"
+    paddingVertical: 14,
+    borderBottomWidth: 1
   },
   roadLeft: {
     flex: 1,
     paddingRight: 16
   },
   roadName: {
-    color: palette.textPrimary,
     fontSize: 15,
     fontWeight: "600"
   },
   roadMeta: {
-    color: palette.textMuted,
     fontSize: 12,
     marginTop: 3
   },
@@ -274,26 +370,22 @@ const styles = StyleSheet.create({
     height: 3,
     width: "75%",
     borderRadius: 999,
-    backgroundColor: "rgba(148, 163, 184, 0.14)",
-    marginTop: 10,
+    marginTop: 9,
     overflow: "hidden"
   },
   progressFill: {
     height: "100%",
-    borderRadius: 999,
-    backgroundColor: palette.emerald
+    borderRadius: 999
   },
   roadRight: {
     alignItems: "flex-end"
   },
   kmValue: {
-    color: palette.textPrimary,
     fontSize: 15,
     fontWeight: "700",
     ...ATECH_TYPOGRAPHY.tabularNumsNative
   },
   elevValue: {
-    color: palette.textMuted,
     fontSize: 11,
     marginTop: 3,
     ...ATECH_TYPOGRAPHY.tabularNumsNative
