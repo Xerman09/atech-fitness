@@ -218,4 +218,44 @@ export async function registerAuthRoutes(
       return reply.code(200).send(okResponse({ authorized: true, role: request.authUser!.role }));
     }
   );
+
+  // RA 10173 Right to Data Portability
+  app.get("/api/auth/export", { preHandler: [authenticate] }, async (request, reply) => {
+    const user = await store.findUserById(request.authUser!.sub);
+    if (!user) {
+      return reply.code(404).send(errorResponse("NOT_FOUND", "User not found"));
+    }
+    const privacyZones = await store.listPrivacyZones(user.id);
+    return reply.code(200).send(
+      okResponse({
+        compliance: "RA_10173_PH_DATA_PRIVACY_ACT",
+        exportedAt: new Date().toISOString(),
+        profile: {
+          id: user.id,
+          email: user.email,
+          name: user.name,
+          username: user.username,
+          city: user.city,
+          country: user.country,
+          timezone: user.timezone
+        },
+        privacyZones
+      })
+    );
+  });
+
+  // RA 10173 Self-Serve Account & Data Deletion (Soft Delete)
+  app.delete("/api/auth/account", { preHandler: [authenticate] }, async (request, reply) => {
+    const deleted = await store.softDeleteUser(request.authUser!.sub);
+    if (!deleted) {
+      return reply.code(404).send(errorResponse("NOT_FOUND", "Account not found"));
+    }
+    return reply.code(200).send(
+      okResponse({
+        deleted: true,
+        compliance: "RA_10173_PH_DATA_PRIVACY_ACT",
+        deletedAt: new Date().toISOString()
+      })
+    );
+  });
 }

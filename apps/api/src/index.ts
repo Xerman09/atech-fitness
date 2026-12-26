@@ -45,6 +45,16 @@ export function buildServer(options: BuildServerOptions = {}) {
   });
   app.register(websocket);
 
+  // Production security headers (CSP, HSTS, nosniff, DENY framing)
+  app.addHook("onSend", async (_request, reply, payload) => {
+    reply.header("Strict-Transport-Security", "max-age=63072000; includeSubDomains; preload");
+    reply.header("X-Content-Type-Options", "nosniff");
+    reply.header("X-Frame-Options", "DENY");
+    reply.header("Referrer-Policy", "strict-origin-when-cross-origin");
+    reply.header("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+    return payload;
+  });
+
   app.get("/", async () =>
     okResponse({
       service: "atech-fitness-api",

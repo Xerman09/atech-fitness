@@ -3,6 +3,13 @@
 All notable changes to ATECH Fitness are documented in this file.
 Format follows Conventional Commits and semantic versioning per Phase Exit Gate.
 
+## [1.0.0] - 2026-12-26
+
+### Phase 6: Gamification, Anti-Cheat, Safety & Launch Hardening
+- Implemented seasonal XP, streaks, 3D Digital Medal Shelf, 100% free community Segments & Leaderboards, Club vs. Club monthly mileage battles, and Shoe/Gear Rotation Tracker (`500-800 km` replacement alerts).
+- Added Automated Anti-Cheat telemetry screening (`SPEED_SPIKE_VEHICLE`, `GPS_TELEPORT_JUMP`, `CADENCE_MISMATCH`, `DUPLICATE_GPX_FINGERPRINT`) with organizer/admin review queue, PAGASA-aligned Heat-Index hydration advisories, one-tap Emergency SOS GPS pin beacon, and indoor treadmill cadence calibration.
+- Completed production security hardening (HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` on both API and Web), Philippine Data Privacy Act (RA 10173) Privacy Policy & Terms pages, self-serve data export and account deletion, EAS Build profiles (`apps/mobile/eas.json`), and full E2E test suite.
+
 ## [0.6.0] - 2026-12-26
 
 ### Phase 5: Virtual Marathons, Live Race Rooms & Self-Serve Checkout
