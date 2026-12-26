@@ -26,6 +26,7 @@ export default function AchievementsModalScreen(): React.JSX.Element {
   const router = useRouter();
   const { isDark, palette, cardBg, chipBg, hairline } = useMobileTheme();
   const {
+    cloudAccount,
     goals,
     weeklyDistanceM,
     weeklyActivitiesCount,
@@ -33,7 +34,6 @@ export default function AchievementsModalScreen(): React.JSX.Element {
     weeklyDistanceProgressPct,
     dailyStepsProgressPct,
     gamification,
-    recordShareEvent,
     replayBadgeUnlock
   } = useLocalData();
 
@@ -331,13 +331,18 @@ export default function AchievementsModalScreen(): React.JSX.Element {
               <Pressable
                 onPress={() => {
                   setInspectedLockedBadge(null);
-                  recordShareEvent("activity");
+                  if (!cloudAccount) {
+                    router.push("/sync");
+                    return;
+                  }
                   router.push("/(tabs)/share");
                 }}
                 style={[styles.detailCta, { backgroundColor: accent }]}
               >
                 <Share2 color="#FFFFFF" size={14} />
-                <Text style={styles.detailCtaText}>Open Share Studio</Text>
+                <Text style={styles.detailCtaText}>
+                  {cloudAccount ? "Open Share Studio" : "Sign In to Unlock Sharing"}
+                </Text>
               </Pressable>
             ) : (
               <Pressable

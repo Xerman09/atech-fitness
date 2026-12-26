@@ -57,7 +57,8 @@ const TIER_ACCENT: Record<string, string> = {
 export function BadgeUnlockModal(): React.JSX.Element | null {
   const router = useRouter();
   const { isDark, palette, cardBg, chipBg, hairline } = useMobileTheme();
-  const { activeUnlockedBadge, dismissUnlockedBadge, recordShareEvent } = useLocalData();
+  const { cloudAccount, activeUnlockedBadge, dismissUnlockedBadge, recordShareEvent } =
+    useLocalData();
 
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const medalScale = useRef(new Animated.Value(0.2)).current;
@@ -335,13 +336,19 @@ export function BadgeUnlockModal(): React.JSX.Element | null {
               onPress={() => {
                 const badgeTitle = activeUnlockedBadge.title;
                 dismissUnlockedBadge();
+                if (!cloudAccount) {
+                  router.push("/sync");
+                  return;
+                }
                 recordShareEvent("badge");
                 router.push({ pathname: "/(tabs)/share", params: { badge: badgeTitle } });
               }}
               style={[styles.primaryBtn, { backgroundColor: accent }]}
             >
               <Share2 color="#FFFFFF" size={15} />
-              <Text style={styles.primaryBtnText}>Share Badge</Text>
+              <Text style={styles.primaryBtnText}>
+                {cloudAccount ? "Share Badge" : "Sign In to Share"}
+              </Text>
             </Pressable>
 
             <Pressable

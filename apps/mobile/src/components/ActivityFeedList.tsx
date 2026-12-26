@@ -630,9 +630,13 @@ export function ActivityFeedList({
                 </Pressable>
 
                 <Pressable
-                  onPress={() =>
-                    router.push({ pathname: "/(tabs)/share", params: { slug: item.slug } })
-                  }
+                  onPress={() => {
+                    if (!cloudAccount) {
+                      router.push("/sync");
+                      return;
+                    }
+                    router.push({ pathname: "/(tabs)/share", params: { slug: item.slug } });
+                  }}
                   style={styles.actionBtn}
                 >
                   <Share2 color={theme.textMuted} size={16} strokeWidth={1.7} />
