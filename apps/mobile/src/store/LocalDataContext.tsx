@@ -282,7 +282,7 @@ export function LocalDataProvider({
   const connectAndSyncAccount = async (
     input: ConnectAccountInput
   ): Promise<{ syncedCount: number }> => {
-    const apiBase = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:4000";
+    const apiBase = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
     const endpoint =
       input.mode === "register" ? `${apiBase}/api/auth/register` : `${apiBase}/api/auth/login`;
     let accessToken: string | undefined;
@@ -290,13 +290,20 @@ export function LocalDataProvider({
     try {
       const res = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json"
+        },
         body: JSON.stringify(
           input.mode === "register"
             ? {
                 email: input.email.trim(),
                 password: input.password,
-                fullName: input.fullName.trim() || store.profile.displayName
+                fullName: input.fullName.trim() || store.profile.displayName,
+                city: store.profile.city,
+                weeklyDistanceKm: store.goals.weeklyDistanceKm,
+                dailySteps: store.goals.dailySteps,
+                weeklyActivities: store.goals.weeklyActivities
               }
             : {
                 email: input.email.trim(),
@@ -307,6 +314,23 @@ export function LocalDataProvider({
       if (res.ok) {
         const json = (await res.json()) as { data?: { accessToken?: string } };
         accessToken = json.data?.accessToken;
+
+        // Immediately sync local activities and goals to Laravel backend
+        if (accessToken && store.activities.length > 0) {
+          await fetch(`${apiBase}/api/sync/activities`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+              Authorization: `Bearer ${accessToken}`
+            },
+            body: JSON.stringify({
+              profile: store.profile,
+              goals: store.goals,
+              activities: store.activities
+            })
+          });
+        }
       }
     } catch {
       // Offline / local dev fallback: still complete local-to-cloud binding cleanly
