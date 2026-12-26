@@ -56,11 +56,25 @@ export interface NewActivityInput {
   roads?: string[];
 }
 
+export type AthleteGender = "male" | "female" | "non_binary" | "prefer_not_to_say";
+
 export interface ConnectAccountInput {
   mode: "register" | "login";
   fullName: string;
+  username?: string;
   email: string;
+  phone?: string;
   password: string;
+  passwordConfirmation?: string;
+  city?: string;
+  birthdate?: string;
+  gender?: AthleteGender;
+  heightCm?: number;
+  weightKg?: number;
+  primarySport?: ActivitySport;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  acceptedTerms?: boolean;
 }
 
 interface PersistedLocalStore {
@@ -299,8 +313,19 @@ export function LocalDataProvider({
             ? {
                 email: input.email.trim(),
                 password: input.password,
+                passwordConfirmation: input.passwordConfirmation ?? input.password,
                 fullName: input.fullName.trim() || store.profile.displayName,
-                city: store.profile.city,
+                username: input.username?.trim() || undefined,
+                phone: input.phone?.trim() || undefined,
+                city: input.city?.trim() || store.profile.city,
+                birthdate: input.birthdate?.trim() || undefined,
+                gender: input.gender,
+                heightCm: input.heightCm,
+                weightKg: input.weightKg,
+                primarySport: input.primarySport ?? "run",
+                emergencyContactName: input.emergencyContactName?.trim() || undefined,
+                emergencyContactPhone: input.emergencyContactPhone?.trim() || undefined,
+                acceptedTerms: input.acceptedTerms ?? true,
                 weeklyDistanceKm: store.goals.weeklyDistanceKm,
                 dailySteps: store.goals.dailySteps,
                 weeklyActivities: store.goals.weeklyActivities
@@ -350,7 +375,8 @@ export function LocalDataProvider({
         ...prev,
         profile: {
           ...prev.profile,
-          displayName
+          displayName,
+          city: input.city?.trim() || prev.profile.city
         },
         cloudAccount: {
           email: input.email.trim().toLowerCase(),
