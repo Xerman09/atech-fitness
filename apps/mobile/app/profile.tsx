@@ -1,57 +1,76 @@
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { ATECH_COLORS, ATECH_SPACING, ATECH_TYPOGRAPHY } from "@atech/shared";
+import { ATECH_SPACING, ATECH_TYPOGRAPHY } from "@atech/shared";
 import { Footprints, Shield, Trophy } from "lucide-react-native";
-
-const palette = ATECH_COLORS.dark;
+import { useMobileTheme } from "../src/theme/ThemeContext";
 
 export default function ProfileModalScreen(): React.JSX.Element {
+  const { isDark, palette, cardBg, chipBg, hairline } = useMobileTheme();
+  const accent = isDark ? palette.emerald : "#059669";
+
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.screen, { backgroundColor: cardBg }]}
+      contentContainerStyle={styles.content}
+    >
       <View style={styles.identityRow}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>AR</Text>
+        <View style={[styles.avatar, { backgroundColor: chipBg, borderColor: hairline }]}>
+          <Text style={[styles.avatarText, { color: palette.textPrimary }]}>AR</Text>
         </View>
         <View>
-          <Text style={styles.name}>Alex Reyes</Text>
-          <Text style={styles.handle}>@alexreyes · Baguio City</Text>
+          <Text style={[styles.name, { color: palette.textPrimary }]}>Alex Reyes</Text>
+          <Text style={[styles.handle, { color: palette.textMuted }]}>
+            @alexreyes · Baguio City
+          </Text>
         </View>
       </View>
 
-      <View style={styles.statsStrip}>
+      <View
+        style={[
+          styles.statsStrip,
+          { borderTopColor: hairline, borderBottomColor: hairline }
+        ]}
+      >
         <View style={styles.statCell}>
-          <Text style={styles.statLabel}>Streak</Text>
-          <Text style={styles.statValue}>12 days</Text>
+          <Text style={[styles.statLabel, { color: palette.textMuted }]}>STREAK</Text>
+          <Text style={[styles.statValue, { color: palette.textPrimary }]}>12 days</Text>
         </View>
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: hairline }]} />
         <View style={styles.statCell}>
-          <Text style={styles.statLabel}>Season XP</Text>
-          <Text style={styles.statValue}>3,450</Text>
+          <Text style={[styles.statLabel, { color: palette.textMuted }]}>SEASON XP</Text>
+          <Text style={[styles.statValue, { color: palette.textPrimary }]}>3,450</Text>
         </View>
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: hairline }]} />
         <View style={styles.statCell}>
-          <Text style={styles.statLabel}>Medals</Text>
-          <Text style={styles.statValue}>3</Text>
+          <Text style={[styles.statLabel, { color: palette.textMuted }]}>MEDALS</Text>
+          <Text style={[styles.statValue, { color: palette.textPrimary }]}>3</Text>
         </View>
       </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>3D Medal Shelf</Text>
+      <View style={[styles.section, { borderBottomColor: hairline }]}>
+        <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>Finisher Medals</Text>
         <View style={styles.medalRow}>
           {["Baguio 21K", "Pine Trail 10K", "Session 5K"].map((medal) => (
-            <View key={medal} style={styles.medalItem}>
-              <Trophy color={palette.amber} size={20} />
-              <Text style={styles.medalName}>{medal}</Text>
+            <View
+              key={medal}
+              style={[styles.medalItem, { backgroundColor: chipBg, borderColor: hairline }]}
+            >
+              <Trophy color={palette.amber} size={18} strokeWidth={1.7} />
+              <Text style={[styles.medalName, { color: palette.textPrimary }]}>{medal}</Text>
             </View>
           ))}
         </View>
       </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Club Monthly Battle</Text>
+      <View style={[styles.section, { borderBottomColor: hairline }]}>
+        <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>
+          Club Monthly Battle
+        </Text>
         <View style={styles.clubRow}>
-          <Text style={styles.clubName}>1. Baguio Pine Pacers</Text>
-          <Text style={styles.clubKm}>1,124.5 km</Text>
+          <Text style={[styles.clubName, { color: palette.textPrimary }]}>
+            1. Baguio Pine Pacers
+          </Text>
+          <Text style={[styles.clubKm, { color: accent }]}>1,124.5 km</Text>
         </View>
         <View style={styles.clubRow}>
           <Text style={[styles.clubName, { color: palette.textSecondary }]}>
@@ -61,26 +80,30 @@ export default function ProfileModalScreen(): React.JSX.Element {
         </View>
       </View>
 
-      <View style={styles.section}>
+      <View style={[styles.section, { borderBottomColor: hairline }]}>
         <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>Shoe Rotation</Text>
-          <Text style={styles.warnLabel}>Replace soon</Text>
+          <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>Shoe Rotation</Text>
+          <Text style={[styles.warnLabel, { color: palette.amber }]}>Replace soon</Text>
         </View>
         <View style={styles.shoeRow}>
-          <Footprints color={palette.textSecondary} size={16} />
+          <Footprints color={palette.textSecondary} size={16} strokeWidth={1.7} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.shoeName}>ASICS Novablast 5</Text>
-            <Text style={styles.shoeMeta}>562.4 / 650 km</Text>
+            <Text style={[styles.shoeName, { color: palette.textPrimary }]}>ASICS Novablast 5</Text>
+            <Text style={[styles.shoeMeta, { color: palette.textMuted }]}>562.4 / 650 km</Text>
           </View>
         </View>
       </View>
 
       <View style={[styles.section, { borderBottomWidth: 0 }]}>
         <View style={styles.shoeRow}>
-          <Shield color={palette.emerald} size={16} />
+          <Shield color={accent} size={16} strokeWidth={1.7} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.shoeName}>Home Privacy Zone Active</Text>
-            <Text style={styles.shoeMeta}>500m radius · RA 10173 compliant</Text>
+            <Text style={[styles.shoeName, { color: palette.textPrimary }]}>
+              Home Privacy Zone Active
+            </Text>
+            <Text style={[styles.shoeMeta, { color: palette.textMuted }]}>
+              500m radius · RA 10173 compliant
+            </Text>
           </View>
         </View>
       </View>
@@ -90,8 +113,7 @@ export default function ProfileModalScreen(): React.JSX.Element {
 
 const styles = StyleSheet.create({
   screen: {
-    flex: 1,
-    backgroundColor: palette.background
+    flex: 1
   },
   content: {
     paddingHorizontal: ATECH_SPACING.lg,
@@ -107,24 +129,20 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: palette.surface,
     borderWidth: 1,
-    borderColor: "rgba(148, 163, 184, 0.18)",
     alignItems: "center",
     justifyContent: "center"
   },
   avatarText: {
-    color: palette.emerald,
-    fontSize: 16,
-    fontWeight: "700"
+    fontSize: 15,
+    fontWeight: "600"
   },
   name: {
-    color: palette.textPrimary,
     fontSize: 18,
-    fontWeight: "700"
+    fontWeight: "600",
+    letterSpacing: -0.3
   },
   handle: {
-    color: palette.textMuted,
     fontSize: 13,
     marginTop: 2
   },
@@ -133,8 +151,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 16,
     borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: "rgba(148, 163, 184, 0.12)"
+    borderBottomWidth: 1
   },
   statCell: {
     flex: 1,
@@ -142,24 +159,22 @@ const styles = StyleSheet.create({
   },
   divider: {
     width: 1,
-    height: 24,
-    backgroundColor: "rgba(148, 163, 184, 0.12)"
+    height: 24
   },
   statLabel: {
-    color: palette.textMuted,
-    fontSize: 11
+    fontSize: 10,
+    fontWeight: "500",
+    letterSpacing: 0.5
   },
   statValue: {
-    color: palette.textPrimary,
-    fontSize: 16,
-    fontWeight: "700",
+    fontSize: 17,
+    fontWeight: "600",
     marginTop: 3,
     ...ATECH_TYPOGRAPHY.tabularNumsNative
   },
   section: {
     paddingVertical: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: "rgba(148, 163, 184, 0.10)"
+    borderBottomWidth: 1
   },
   sectionHeaderRow: {
     flexDirection: "row",
@@ -167,13 +182,11 @@ const styles = StyleSheet.create({
     alignItems: "center"
   },
   sectionTitle: {
-    color: palette.textPrimary,
     fontSize: 14,
     fontWeight: "600",
     marginBottom: 12
   },
   warnLabel: {
-    color: palette.amber,
     fontSize: 11,
     fontWeight: "600",
     marginBottom: 12
@@ -185,17 +198,14 @@ const styles = StyleSheet.create({
   medalItem: {
     flex: 1,
     alignItems: "center",
-    backgroundColor: "rgba(30, 41, 59, 0.55)",
-    borderRadius: 12,
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: "rgba(148, 163, 184, 0.12)",
     paddingVertical: 14,
     paddingHorizontal: 8
   },
   medalName: {
-    color: palette.textPrimary,
     fontSize: 11,
-    fontWeight: "600",
+    fontWeight: "500",
     marginTop: 8,
     textAlign: "center"
   },
@@ -205,12 +215,10 @@ const styles = StyleSheet.create({
     paddingVertical: 5
   },
   clubName: {
-    color: palette.textPrimary,
     fontSize: 13,
     fontWeight: "500"
   },
   clubKm: {
-    color: palette.emerald,
     fontSize: 13,
     fontWeight: "600",
     ...ATECH_TYPOGRAPHY.tabularNumsNative
@@ -221,12 +229,10 @@ const styles = StyleSheet.create({
     gap: 12
   },
   shoeName: {
-    color: palette.textPrimary,
     fontSize: 14,
     fontWeight: "600"
   },
   shoeMeta: {
-    color: palette.textMuted,
     fontSize: 12,
     marginTop: 2,
     ...ATECH_TYPOGRAPHY.tabularNumsNative

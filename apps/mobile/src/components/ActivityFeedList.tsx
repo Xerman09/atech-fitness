@@ -164,6 +164,16 @@ export const PERSONAL_ACTIVITIES: PersonalActivityItem[] = [
   }
 ];
 
+const WEEK_SPARK = [
+  { day: "M", pct: 38 },
+  { day: "T", pct: 64 },
+  { day: "W", pct: 0 },
+  { day: "T", pct: 46 },
+  { day: "F", pct: 100 },
+  { day: "S", pct: 28 },
+  { day: "S", pct: 0 }
+];
+
 const FILTERS: PersonalFilter[] = ["All", "Walks", "Runs", "Trails", "Saved"];
 
 function getSportIcon(sport: PersonalActivityItem["sport"]) {
@@ -212,12 +222,37 @@ export function ActivityFeedList({
           onPress={() => router.push("/profile")}
           style={[styles.weekStrip, { borderBottomColor: hairline }]}
         >
-          <Text style={[styles.weekStripText, { color: theme.textSecondary }]}>
-            This week{"  "}
-            <Text style={[styles.weekStripStrong, { color: theme.textPrimary }]}>42.7 km</Text>
-            {" · 6 activities · 4h 13m"}
-          </Text>
-          <ChevronRight color={theme.textMuted} size={15} />
+          <View>
+            <Text style={[styles.weekKicker, { color: theme.textMuted }]}>THIS WEEK</Text>
+            <View style={styles.weekValueRow}>
+              <Text style={[styles.weekBigKm, { color: theme.textPrimary }]}>42.7 km</Text>
+              <Text style={[styles.weekSubMeta, { color: theme.textMuted }]}>
+                6 activities · 4h 13m
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.sparkRight}>
+            <View style={styles.sparkBars}>
+              {WEEK_SPARK.map((d, i) => (
+                <View key={`${d.day}-${i}`} style={styles.sparkCol}>
+                  <View style={styles.sparkTrack}>
+                    <View
+                      style={[
+                        styles.sparkFill,
+                        {
+                          height: d.pct > 0 ? Math.max(4, Math.round((d.pct / 100) * 24)) : 3,
+                          backgroundColor: d.pct > 0 ? routeColor : hairline
+                        }
+                      ]}
+                    />
+                  </View>
+                  <Text style={[styles.sparkDay, { color: theme.textMuted }]}>{d.day}</Text>
+                </View>
+              ))}
+            </View>
+            <ChevronRight color={theme.textMuted} size={15} />
+          </View>
         </Pressable>
       )}
 
@@ -255,7 +290,7 @@ export function ActivityFeedList({
       <FlashList
         data={filteredData}
         extraData={{ mode, kudosGiven }}
-        estimatedItemSize={320}
+        estimatedItemSize={368}
         showsVerticalScrollIndicator={false}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={listHeader}
@@ -274,8 +309,13 @@ export function ActivityFeedList({
               >
                 {/* Author Header */}
                 <View style={styles.authorRow}>
-                  <View style={[styles.avatar, { backgroundColor: chipBg }]}>
-                    <Text style={[styles.avatarText, { color: theme.textSecondary }]}>
+                  <View
+                    style={[
+                      styles.avatar,
+                      { backgroundColor: chipBg, borderColor: hairline }
+                    ]}
+                  >
+                    <Text style={[styles.avatarText, { color: theme.textPrimary }]}>
                       {item.athleteInitials}
                     </Text>
                   </View>
@@ -292,22 +332,23 @@ export function ActivityFeedList({
                   </View>
                 </View>
 
-                {/* Activity Title */}
+                {/* Editorial Activity Title */}
                 <Text style={[styles.activityTitle, { color: theme.textPrimary }]}>
                   {item.title}
                 </Text>
 
-                {/* 3-Column Metrics */}
+                {/* 3-Column Metrics with Hairline Dividers */}
                 <View style={styles.statsRow}>
                   <View style={styles.statCol}>
-                    <Text style={[styles.statLabel, { color: theme.textMuted }]}>Distance</Text>
+                    <Text style={[styles.statLabel, { color: theme.textMuted }]}>DISTANCE</Text>
                     <Text style={[styles.statValue, { color: theme.textPrimary }]}>
                       {formatDistance(item.distanceM)}
                     </Text>
                   </View>
+                  <View style={[styles.statDivider, { backgroundColor: hairline }]} />
                   <View style={styles.statCol}>
                     <Text style={[styles.statLabel, { color: theme.textMuted }]}>
-                      {item.sport === "walk" ? "Steps" : "Pace"}
+                      {item.sport === "walk" ? "STEPS" : "PACE"}
                     </Text>
                     <Text style={[styles.statValue, { color: theme.textPrimary }]}>
                       {item.sport === "walk"
@@ -315,8 +356,9 @@ export function ActivityFeedList({
                         : formatPace(item.avgPaceSecKm)}
                     </Text>
                   </View>
+                  <View style={[styles.statDivider, { backgroundColor: hairline }]} />
                   <View style={styles.statCol}>
-                    <Text style={[styles.statLabel, { color: theme.textMuted }]}>Time</Text>
+                    <Text style={[styles.statLabel, { color: theme.textMuted }]}>TIME</Text>
                     <Text style={[styles.statValue, { color: theme.textPrimary }]}>
                       {formatDuration(item.durationSec)}
                     </Text>
@@ -324,7 +366,7 @@ export function ActivityFeedList({
                 </View>
               </Pressable>
 
-              {/* Clean Edge-to-Edge Route Map */}
+              {/* Real Cartographic Route Map */}
               <Pressable
                 onPress={() =>
                   router.push({ pathname: "/activity/[slug]", params: { slug: item.slug } })
@@ -333,7 +375,7 @@ export function ActivityFeedList({
                 <RouteMiniMap
                   coordinates={item.coordinates}
                   strokeColor={routeColor}
-                  height={148}
+                  height={178}
                   fullBleed={true}
                 />
               </Pressable>
@@ -399,20 +441,60 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 11,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
     borderBottomWidth: 1
   },
-  weekStripText: {
+  weekKicker: {
+    fontSize: 10,
+    fontWeight: "600",
+    letterSpacing: 0.7
+  },
+  weekValueRow: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 8,
+    marginTop: 2
+  },
+  weekBigKm: {
+    fontSize: 20,
+    fontWeight: "600",
+    letterSpacing: -0.4,
+    ...ATECH_TYPOGRAPHY.tabularNumsNative
+  },
+  weekSubMeta: {
     fontSize: 12,
     ...ATECH_TYPOGRAPHY.tabularNumsNative
   },
-  weekStripStrong: {
-    fontWeight: "600"
+  sparkRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10
+  },
+  sparkBars: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 5
+  },
+  sparkCol: {
+    alignItems: "center",
+    gap: 3
+  },
+  sparkTrack: {
+    height: 24,
+    justifyContent: "flex-end"
+  },
+  sparkFill: {
+    width: 4,
+    borderRadius: 2
+  },
+  sparkDay: {
+    fontSize: 9,
+    fontWeight: "500"
   },
   filterTabs: {
     flexDirection: "row",
-    paddingHorizontal: 12
+    paddingHorizontal: 14
   },
   filterTab: {
     paddingHorizontal: 10,
@@ -428,62 +510,74 @@ const styles = StyleSheet.create({
     marginBottom: 8
   },
   cardBody: {
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 14
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 16
   },
   authorRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10
+    gap: 11
   },
   avatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center"
   },
   avatarText: {
     fontSize: 12,
-    fontWeight: "600"
+    fontWeight: "600",
+    letterSpacing: 0.3
   },
   authorMeta: {
     flex: 1
   },
   authorName: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: "600"
   },
   subMetaRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 5,
     marginTop: 2
   },
   timestamp: {
-    fontSize: 11
+    fontSize: 12
   },
   activityTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: "600",
-    letterSpacing: -0.2,
-    marginTop: 10
+    letterSpacing: -0.35,
+    lineHeight: 23,
+    marginTop: 13
   },
   statsRow: {
     flexDirection: "row",
-    marginTop: 10
+    alignItems: "center",
+    marginTop: 14
   },
   statCol: {
     flex: 1
   },
+  statDivider: {
+    width: 1,
+    height: 26,
+    marginRight: 14
+  },
   statLabel: {
-    fontSize: 11
+    fontSize: 10,
+    fontWeight: "500",
+    letterSpacing: 0.5
   },
   statValue: {
-    fontSize: 15,
-    fontWeight: "500",
-    marginTop: 2,
+    fontSize: 19,
+    fontWeight: "600",
+    letterSpacing: -0.4,
+    marginTop: 3,
     ...ATECH_TYPOGRAPHY.tabularNumsNative
   },
   actionBar: {
@@ -496,7 +590,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    paddingVertical: 11
+    paddingVertical: 12
   },
   actionLabel: {
     fontSize: 12,
