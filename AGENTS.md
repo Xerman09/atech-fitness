@@ -28,6 +28,8 @@
 
 1. **Strict Commit & Push Cadence:**
 
+   * **Every Change Must Be Committed:** Whenever any code, UI, config, or documentation change is made, always commit all changes with a concise Conventional Commit message (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`).
+
    * **1 Step = 1 Atomic Git Commit:** Complete one numbered step (e.g., `Step 1.1`), verify it passes lint/typecheck/tests, then immediately commit using Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`).
 
    * **1 Phase = 1 Git Push:** Do **NOT** push after every step. Only execute `git push origin <branch-name>` once **all steps in that Phase are complete** and the **Phase Exit Gate** passes.
