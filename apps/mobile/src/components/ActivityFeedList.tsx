@@ -216,23 +216,57 @@ export function ActivityFeedList({
   };
 
   const listHeader = (
-    <View style={[styles.headerContainer, { backgroundColor: cardBg, borderBottomColor: hairline }]}>
+    <View>
       {showPersonalSummary && (
-        <Pressable
-          onPress={() => router.push("/profile")}
-          style={[styles.weekStrip, { borderBottomColor: hairline }]}
-        >
-          <View>
-            <Text style={[styles.weekKicker, { color: theme.textMuted }]}>THIS WEEK</Text>
-            <View style={styles.weekValueRow}>
-              <Text style={[styles.weekBigKm, { color: theme.textPrimary }]}>42.7 km</Text>
-              <Text style={[styles.weekSubMeta, { color: theme.textMuted }]}>
-                6 activities · 4h 13m
+        <View style={[styles.profileHero, { backgroundColor: cardBg, borderBottomColor: hairline }]}>
+          {/* Athlete Identity */}
+          <Pressable
+            onPress={() => router.push("/profile")}
+            style={styles.heroIdentityRow}
+          >
+            <View style={[styles.heroAvatar, { backgroundColor: chipBg, borderColor: hairline }]}>
+              <Text style={[styles.heroAvatarText, { color: theme.textPrimary }]}>AR</Text>
+            </View>
+            <View style={styles.heroIdentityMeta}>
+              <Text style={[styles.heroName, { color: theme.textPrimary }]}>Alex Reyes</Text>
+              <Text style={[styles.heroSub, { color: theme.textMuted }]}>
+                Baguio City, Benguet · 12-day streak
               </Text>
+            </View>
+            <ChevronRight color={theme.textMuted} size={17} />
+          </Pressable>
+
+          {/* Personal 3-Column Metrics */}
+          <View
+            style={[
+              styles.heroStatsRow,
+              { borderTopColor: hairline, borderBottomColor: hairline }
+            ]}
+          >
+            <View style={styles.statCol}>
+              <Text style={[styles.statLabel, { color: theme.textMuted }]}>THIS WEEK</Text>
+              <Text style={[styles.heroStatValue, { color: theme.textPrimary }]}>42.7 km</Text>
+            </View>
+            <View style={[styles.statDivider, { backgroundColor: hairline }]} />
+            <View style={styles.statCol}>
+              <Text style={[styles.statLabel, { color: theme.textMuted }]}>STEPS TODAY</Text>
+              <Text style={[styles.heroStatValue, { color: theme.textPrimary }]}>5,640</Text>
+            </View>
+            <View style={[styles.statDivider, { backgroundColor: hairline }]} />
+            <View style={styles.statCol}>
+              <Text style={[styles.statLabel, { color: theme.textMuted }]}>ACTIVITIES</Text>
+              <Text style={[styles.heroStatValue, { color: theme.textPrimary }]}>6</Text>
             </View>
           </View>
 
-          <View style={styles.sparkRight}>
+          {/* Weekly Rhythm Sparkline */}
+          <View style={styles.heroSparkRow}>
+            <View>
+              <Text style={[styles.weekKicker, { color: theme.textMuted }]}>WEEKLY RHYTHM</Text>
+              <Text style={[styles.weekSubMeta, { color: theme.textSecondary }]}>
+                4h 13m active · 3 finisher medals
+              </Text>
+            </View>
             <View style={styles.sparkBars}>
               {WEEK_SPARK.map((d, i) => (
                 <View key={`${d.day}-${i}`} style={styles.sparkCol}>
@@ -251,36 +285,42 @@ export function ActivityFeedList({
                 </View>
               ))}
             </View>
-            <ChevronRight color={theme.textMuted} size={15} />
           </View>
-        </Pressable>
+        </View>
       )}
 
-      {/* Clean Underline Filter Tabs */}
-      <View style={styles.filterTabs}>
-        {FILTERS.map((filter) => {
-          const active = filter === activeFilter;
-          return (
-            <Pressable
-              key={filter}
-              onPress={() => setActiveFilter(filter)}
-              style={[
-                styles.filterTab,
-                active && { borderBottomColor: theme.textPrimary, borderBottomWidth: 2 }
-              ]}
-            >
-              <Text
+      {/* Feed Filter Header */}
+      <View style={[styles.headerContainer, { backgroundColor: cardBg, borderBottomColor: hairline }]}>
+        {showPersonalSummary && (
+          <Text style={[styles.feedSectionLabel, { color: theme.textMuted }]}>
+            RECENT ACTIVITIES
+          </Text>
+        )}
+        <View style={styles.filterTabs}>
+          {FILTERS.map((filter) => {
+            const active = filter === activeFilter;
+            return (
+              <Pressable
+                key={filter}
+                onPress={() => setActiveFilter(filter)}
                 style={[
-                  styles.filterTabText,
-                  { color: active ? theme.textPrimary : theme.textMuted },
-                  active && { fontWeight: "600" }
+                  styles.filterTab,
+                  active && { borderBottomColor: theme.textPrimary, borderBottomWidth: 2 }
                 ]}
               >
-                {filter}
-              </Text>
-            </Pressable>
-          );
-        })}
+                <Text
+                  style={[
+                    styles.filterTabText,
+                    { color: active ? theme.textPrimary : theme.textMuted },
+                    active && { fontWeight: "600" }
+                  ]}
+                >
+                  {filter}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     </View>
   );
@@ -433,48 +473,90 @@ const styles = StyleSheet.create({
   container: {
     flex: 1
   },
+  profileHero: {
+    paddingHorizontal: 18,
+    paddingTop: 18,
+    paddingBottom: 16,
+    marginBottom: 8,
+    borderBottomWidth: 1
+  },
+  heroIdentityRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 16
+  },
+  heroAvatar: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center"
+  },
+  heroAvatarText: {
+    fontSize: 15,
+    fontWeight: "600",
+    letterSpacing: 0.3
+  },
+  heroIdentityMeta: {
+    flex: 1
+  },
+  heroName: {
+    fontSize: 19,
+    fontWeight: "600",
+    letterSpacing: -0.4
+  },
+  heroSub: {
+    fontSize: 12,
+    marginTop: 2
+  },
+  heroStatsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderBottomWidth: 1
+  },
+  heroStatValue: {
+    fontSize: 19,
+    fontWeight: "600",
+    letterSpacing: -0.4,
+    marginTop: 3,
+    ...ATECH_TYPOGRAPHY.tabularNumsNative
+  },
+  heroSparkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingTop: 14
+  },
   headerContainer: {
     marginBottom: 8,
     borderBottomWidth: 1
   },
-  weekStrip: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
+  feedSectionLabel: {
+    fontSize: 10,
+    fontWeight: "600",
+    letterSpacing: 0.7,
     paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderBottomWidth: 1
+    paddingTop: 14,
+    paddingBottom: 2
   },
   weekKicker: {
     fontSize: 10,
     fontWeight: "600",
     letterSpacing: 0.7
   },
-  weekValueRow: {
-    flexDirection: "row",
-    alignItems: "baseline",
-    gap: 8,
-    marginTop: 2
-  },
-  weekBigKm: {
-    fontSize: 20,
-    fontWeight: "600",
-    letterSpacing: -0.4,
-    ...ATECH_TYPOGRAPHY.tabularNumsNative
-  },
   weekSubMeta: {
     fontSize: 12,
+    marginTop: 3,
     ...ATECH_TYPOGRAPHY.tabularNumsNative
-  },
-  sparkRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10
   },
   sparkBars: {
     flexDirection: "row",
     alignItems: "flex-end",
-    gap: 5
+    gap: 6
   },
   sparkCol: {
     alignItems: "center",
