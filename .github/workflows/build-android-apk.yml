@@ -70,10 +70,20 @@ jobs:
 
           node -e '
             const fs = require("fs");
-            // Ensure root build.gradle uses Kotlin 1.9.25 matching Compose Compiler 1.5.15
+            // Pin Kotlin 1.9.25 directly in root android/build.gradle to match Compose Compiler 1.5.15
             const rootGradle = "android/build.gradle";
             let rootContent = fs.readFileSync(rootGradle, "utf8");
             rootContent = rootContent.replace(/1\.9\.24/g, "1.9.25");
+            rootContent = rootContent.replace(
+              /classpath\((["\x27])org\.jetbrains\.kotlin:kotlin-gradle-plugin\1\)/g,
+              "classpath(\"org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.25\")"
+            );
+            if (!rootContent.includes("kotlinVersion =")) {
+              rootContent = rootContent.replace(
+                /ext\s*\{/,
+                "ext {\n        kotlinVersion = \"1.9.25\""
+              );
+            }
             fs.writeFileSync(rootGradle, rootContent, "utf8");
 
             // Enable native library compression inside APK for smaller download size
@@ -92,7 +102,7 @@ jobs:
         working-directory: apps/mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          ./gradlew assembleRelease -Pandroid.kotlinVersion=1.9.25 --no-daemon --stacktrace
 
       - name: Package and inspect compressed APK
         working-directory: apps/mobile
