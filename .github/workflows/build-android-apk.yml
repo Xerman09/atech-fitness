@@ -1,0 +1,104 @@
+name: Build Compressed Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - phase/6-gamification-safety-launch
+    paths:
+      - "apps/mobile/**"
+      - "packages/shared/**"
+      - ".github/workflows/build-android-apk.yml"
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android-apk:
+    name: Build Compressed Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install workspace dependencies (hoisted for Gradle autolinking)
+        run: pnpm install --no-frozen-lockfile --config.node-linker=hoisted
+
+      - name: Build shared package
+        run: pnpm --filter @atech/shared build
+
+      - name: Generate native Android project via Expo Prebuild
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Enable R8 minification, resource shrinking, and native lib compression
+        working-directory: apps/mobile
+        run: |
+          cat <<'EOF' >> android/gradle.properties
+          # ATECH Compressed Release APK Optimizations
+          android.enableProguardInReleaseBuilds=true
+          android.enableShrinkResourcesInReleaseBuilds=true
+          android.enablePngCrunchInReleaseBuilds=true
+          hermesEnabled=true
+          reactNativeArchitectures=arm64-v8a
+          org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m
+          EOF
+
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/build.gradle";
+            let content = fs.readFileSync(p, "utf8");
+            // Enable native library compression inside APK for smaller download size
+            if (!content.includes("useLegacyPackaging")) {
+              content = content.replace(
+                /android\s*\{/,
+                "android {\n    packagingOptions {\n        jniLibs {\n            useLegacyPackaging = true\n        }\n    }"
+              );
+            }
+            fs.writeFileSync(p, content, "utf8");
+          '
+
+      - name: Build compressed release APK with Gradle
+        working-directory: apps/mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Package and inspect compressed APK
+        working-directory: apps/mobile
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk dist/atech-fitness-release.apk
+          ls -lh dist/atech-fitness-release.apk
+          echo "APK_SIZE=$(du -h dist/atech-fitness-release.apk | cut -f1)" >> "$GITHUB_ENV"
+
+      - name: Upload compressed Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: atech-fitness-android-apk
+          path: apps/mobile/dist/atech-fitness-release.apk
+          compression-level: 9
+          retention-days: 30

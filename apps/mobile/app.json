@@ -13,7 +13,7 @@
       "resizeMode": "contain",
       "backgroundColor": "#0F172A"
     },
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "app.atechfitness.mobile"
