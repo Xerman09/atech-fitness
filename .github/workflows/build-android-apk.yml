@@ -59,6 +59,7 @@ jobs:
         run: |
           cat <<'EOF' >> android/gradle.properties
           # ATECH Compressed Release APK Optimizations
+          android.kotlinVersion=1.9.25
           android.enableProguardInReleaseBuilds=true
           android.enableShrinkResourcesInReleaseBuilds=true
           android.enablePngCrunchInReleaseBuilds=true
@@ -69,9 +70,15 @@ jobs:
 
           node -e '
             const fs = require("fs");
+            // Ensure root build.gradle uses Kotlin 1.9.25 matching Compose Compiler 1.5.15
+            const rootGradle = "android/build.gradle";
+            let rootContent = fs.readFileSync(rootGradle, "utf8");
+            rootContent = rootContent.replace(/1\.9\.24/g, "1.9.25");
+            fs.writeFileSync(rootGradle, rootContent, "utf8");
+
+            // Enable native library compression inside APK for smaller download size
             const p = "android/app/build.gradle";
             let content = fs.readFileSync(p, "utf8");
-            // Enable native library compression inside APK for smaller download size
             if (!content.includes("useLegacyPackaging")) {
               content = content.replace(
                 /android\s*\{/,
